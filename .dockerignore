@@ -1,0 +1,24 @@
+# Repository and documentation
+.git/
+.github/
+.gitignore
+docs/
+**/*.md
+
+# Secrets and local configuration
+.env
+.env.*
+
+# Local environments, caches, and editor files
+.venv/
+venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/
+
+# Build definitions
+Dockerfile*
+compose*.yml
+.dockerignore
