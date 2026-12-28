@@ -69,7 +69,7 @@ def login(
         return templates.TemplateResponse(
             request,
             "login.html",
-            {"error": "Incorrect username or password", "username": username},
+            {"error": "Wrong data", "username": username},
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
     response = RedirectResponse(dashboard_path(user.role), 303)
