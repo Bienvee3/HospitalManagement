@@ -2,19 +2,10 @@
 
 import os
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, text
 
-from app import database
 from app.main import app
-
-
-@pytest.fixture(autouse=True)
-def fresh_engine():
-    database.get_engine.cache_clear()
-    yield
-    database.get_engine.cache_clear()
 
 
 def test_health_is_ok_with_a_real_database():
