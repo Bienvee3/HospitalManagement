@@ -546,6 +546,7 @@ No story is scheduled in a sprint before its prerequisites. Within a sprint, the
 
 - **Language — Python:** Python keeps the application code concise and is well suited to building and testing a small web service quickly.
 - **Framework — FastAPI:** FastAPI provides typed request validation, straightforward route protection, and an ASGI application that containerises cleanly.
+- **Pages — Jinja2 templates:** The server renders the pages, so the project needs no separate front-end build.
 - **Database — PostgreSQL:** PostgreSQL supports the relational constraints required for patients, doctors, appointments, and the no-double-booking rule, and has an official container image.
 - **Test runner — pytest:** pytest is lightweight, widely supported by the Python ecosystem, and runs reliably in headless GitHub Actions CI.
 - **End-to-end testing — Playwright for Python:** Playwright can exercise the browser workflows required by the Definition of Done and runs headlessly in CI.
@@ -586,9 +587,11 @@ The full policy is in the [branching strategy](./docs/branching-strategy.md), th
 Docker is the only requirement.
 
 ```bash
-cp .env.example .env     # then set POSTGRES_PASSWORD
+cp .env.example .env     # then set POSTGRES_PASSWORD and SEED_PASSWORD
 docker compose up -d --build --wait
 ```
+
+Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `administrator` with the password in `SEED_PASSWORD`. Compose creates the tables and these demonstration accounts before the application starts.
 
 The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
 

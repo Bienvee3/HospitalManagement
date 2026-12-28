@@ -2,13 +2,25 @@
 
 ## Test levels
 
-| Level | Folder | What is real | What only this level finds here |
-| :--- | :--- | :--- | :--- |
-| Unit | `tests/unit` | One process, no database | Wrong status code or response body, startup without configuration |
-| Integration | `tests/integration` | The application and PostgreSQL 17 | Wrong connection URL, a pool that does not recover from dropped connections |
-| End-to-end | `tests/e2e` | The built image, started with Compose | Wrong port or entry point, missing file or build argument |
+| Level | Folder | Tests | What is real | What only this level finds here |
+| :--- | :--- | ---: | :--- | :--- |
+| Unit | `tests/unit` | 23 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 25 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| End-to-end | `tests/e2e` | 2 | The built image, started with Compose | Wrong port, entry point, or missing file |
+| UI | `tests/ui` | 2 | The same container and a Chromium browser | Wrong label, message, or navigation |
 
 A check belongs to the cheapest level that can catch the mistake.
+
+- **Boundaries:** a session is valid one second before its 8 hours and invalid at
+  exactly 8 hours; a password may have 72 bytes but not 73.
+- **Test doubles:** `authenticate` gets a stub in place of the database, and a mock
+  checks that an unknown username still costs one password check.
+- **Controlled clock:** the time is passed as an argument in unit tests and replaced
+  through a FastAPI dependency in integration tests. No test waits.
+- **Independent data:** every integration test creates its own username, so the
+  order of the tests does not matter.
+- **Page object:** `tests/ui/pages.py` is the only place that knows how to find the
+  elements of the login form. Playwright waits by itself; no test sleeps.
 
 ## Running the tests
 
@@ -26,10 +38,16 @@ docker run --rm --network container:hm-test-db \
   hospital-management:test pytest tests/integration
 docker stop hm-test-db
 
-# End-to-end test against the running stack
+# End-to-end tests against the running stack; SEED_PASSWORD must be set in .env
 docker compose up -d --build --wait
-docker run --rm --network hospital-management_default \
-  -e BASE_URL=http://app:8000 hospital-management:test pytest tests/e2e
+docker run --rm --network container:hospital-management-app-1 --env-file .env \
+  hospital-management:test pytest tests/e2e
+
+# UI tests: the same, after installing a browser in the temporary container
+docker run --rm --network container:hospital-management-app-1 --env-file .env \
+  hospital-management:test sh -c '
+    apt-get update && apt-get install -y libatomic1 &&
+    playwright install --with-deps --only-shell chromium && pytest tests/ui'
 ```
 
 ## Pipeline
@@ -41,7 +59,7 @@ push to `main`.
 | :--- | :--- | :--- |
 | Lint and unit tests | Ruff, unit tests, coverage gate | At once |
 | Integration tests | PostgreSQL service container | Unit job passed |
-| Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP | Integration job passed |
+| Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP and in Chromium | Integration job passed |
 
 - **`needs`** chains the jobs, so a failed unit test stops the slower ones.
 - **One build:** the job tests the image it built and publishes that same image,
@@ -52,7 +70,8 @@ push to `main`.
 - **`docker compose up --wait`** waits for the health check, so the first test
   does not run against a container that is still starting.
 - **`if: always()`** uploads test reports, the coverage report, and container logs
-  as artifacts, also after a failure.
+  as artifacts, also after a failure. A failed UI test adds a screenshot and a
+  Playwright trace.
 - **Least privilege:** the workflow token can only read the repository, except in
   the third job, which may also write packages.
 - **Required checks:** branch protection on `main` demands all three jobs,
@@ -62,37 +81,75 @@ The jobs run on GitHub-hosted runners. The self-hosted runner belongs to Lab 11.
 
 ## Coverage gate
 
-The unit job fails below **80%** line and branch coverage of `app/`. The current
-value is 96%. The margin leaves room for code that only the integration tests
-reach, such as the real database query. The gate stops coverage from sliding down;
-it does not prove that results are checked, which is what the experiments below do.
+The unit job fails below **80%** line and branch coverage; the current value is 91%.
+It measures the modules that hold rules. Routes, seeding, and migrations are excluded
+because they need PostgreSQL and are covered by the integration tests. The gate stops
+coverage from sliding down; it does not prove that results are checked, which is what
+the experiments below do.
 
 ## Breaking the code on purpose
 
-| Change | Unit | Integration | Image and E2E | Evidence |
+| Change | Unit | Integration | Image, E2E, and UI | Evidence |
 | :--- | :--- | :--- | :--- | :--- |
-| `/health` returns 503 when the database **is** available | **2 of 3 failed** | Skipped | Skipped | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52339226561) |
-| `pool_pre_ping` removed | Passed | **1 of 3 failed** | – | Local run |
+| `/health` returns 503 when the database **is** available | **Failed** | Skipped | Skipped | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52339226561) |
+| Session limit `<` changed to `<=` | **Failed** | – | – | Local run |
+| Inactive accounts may log in | **Failed** | – | – | Local run |
+| `pool_pre_ping` removed | Passed | **Failed** | – | Local run |
+| Logging out keeps the session in the database | Passed | **Failed** | – | Local run |
 | Uvicorn listens on port 8001 inside the image | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52339372255) |
+| Login error message reworded | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52342698155) |
 
-In the first and third cases GitHub reported the merge state of pull request
-[#156](https://github.com/Bienvee3/HospitalManagement/pull/156) as `BLOCKED`. The
-same tests had passed [before the experiments](https://github.com/Bienvee3/HospitalManagement/actions/runs/52338833101), and each change was
-reverted.
+Every change was reverted. While a required job was red, GitHub refused the merge:
 
-The second case matters most: the unit tests stayed green, and only the test with a
-real database noticed the bug.
+![Pull request 157 with a failed check and merging blocked](images/blocked-merge.jpg)
+
+What the experiments show:
+
+- `needs` works: after a unit failure, the slower jobs never started.
+- Removing `pool_pre_ping` left the unit tests green. The line runs, but only a real
+  database shows what it does.
+- Rewording the message breaks no rule, route, or query, so the lower levels stay green
+  and are right to. Only the level that reads the page notices.
 
 ## User stories and their tests
 
-No user story is implemented yet, so the only tests cover the health endpoint
-(NFR-06 and NFR-07). Each story already has its automated and manual test tasks in
-the [README](../README.md#62-task-decomposition-for-top-stories). They are listed
-here when the story is merged.
+A dash means that no test of that kind is planned: the levels below already cover the
+story. Only US-01 is implemented; the rest is the plan from the
+[README](../README.md#62-task-decomposition-for-top-stories).
 
-| Requirement | Unit | Integration | End-to-end | Manual |
-| :--- | :--- | :--- | :--- | :--- |
-| NFR-07 Health endpoint | 200, 503, missing configuration | Real database, missing database, dropped connections | Status and version of the running image | – |
+| Story | Unit | Integration | E2E and UI | Manual | State |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| US-01 Log in | Hashing, credentials, session limit, role check | Login and dashboard per role, 401, 403, logout, expiry, deactivation | Login journey over HTTP; form in Chromium | Error wording and empty fields | **Done** |
+| US-02 Register doctor | Required fields | Saved doctor, 403 | – | Form and specialisation picker | Planned |
+| US-03 Register patient | Required fields, date of birth | Saved patient, 401 on `/api/patients`, 403 | – | Form and messages | Planned |
+| US-04 Search patient | – (the rule is a query) | Name, identifier, no result | – | Empty state | Planned |
+| US-05 Schedule appointment | Conflict rule and its boundaries | Database constraint, 409 | Book, then clash | Messages and empty state | Planned |
+| US-06 Record diagnosis | Required fields | Only the assigned doctor | Record a note | Entry screen | Planned |
+| US-07 Review history | – (the rule is a permission) | Own patients only, 403 | – | History screen | Planned |
+| US-08 Export CSV | Row format | Only own records, 403 | Download | Opens in Excel | Planned |
+| US-09 Edit patient | Required fields | Saved change, 403 | – | Form | Planned |
+| US-10 Manage accounts | Valid roles, password length | Created account can log in, 403 | – | Form | Planned |
+| US-11 View schedule | – (the rule is a query) | Own appointments of the day | – | Empty day | Planned |
+| US-12 Doctor cancels or reschedules | Allowed status changes | Own appointments only | – | Confirmation | Planned |
+| US-13 Receptionist reschedules or cancels | Conflict rule on the new time | Slot becomes free again | – | Confirmation | Planned |
+| US-14 Track status | Allowed status changes | Saved status | – | Status labels | Planned |
+| US-15 Update doctor | Availability window | Saved change, 403 | – | Form | Planned |
+| US-16 Deactivate doctor | – (covered by the query) | History kept, no new bookings | – | Confirmation | Planned |
+| US-17 Deactivate patient | – (covered by the query) | History kept, no new bookings | – | Confirmation | Planned |
+| US-18 Deactivate account | Inactive account rejected (exists) | Access ends at once (exists), 403 | – | Confirmation | Planned |
+| US-19 Filter schedule | – (the rule is a query) | Doctor and specialisation | – | Empty result | Planned |
+| US-20 Search diagnoses | – (the rule is a query) | Keyword, dates, own patients only | – | Empty result | Planned |
+| US-21 Audit log | – (the rule is a query) | Every change recorded, 403 | – | Readable entries | Planned |
 
-Browser tests start with the first user interface, in issue
-[#147](https://github.com/Bienvee3/HospitalManagement/issues/147).
+The health endpoint (NFR-07) has 3 unit, 3 integration, and 1 end-to-end test.
+
+## Manual test: login (T-01.7)
+
+Run on 28 December 2026 in the desktop browser and at 375 pixels wide.
+
+| Step | Expected | Result |
+| :--- | :--- | :--- |
+| Submit the empty form | The browser marks the username as required; nothing is sent | Pass |
+| Enter `doctor` with a wrong password | "Incorrect username or password"; the username stays, the password is cleared | Pass |
+| Open `/doctor/dashboard` without a session | The login form appears | Pass |
+| Repeat the wrong password at 375 pixels | Form and message fit without horizontal scrolling | Pass |
