@@ -1,6 +1,6 @@
 # Git workflow (Lab 4)
 
-## Working agreement
+## Working agreement and conventions
 
 Work starts from a GitHub Issue and a current `main` branch. A branch uses
 `<issue-number>-<story-or-task-id>-<short-description>`, for example
