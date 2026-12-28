@@ -22,7 +22,7 @@ The system implements functional capabilities organized across six core domain g
 
 #### Group 1: Patients
 
-- **FR-01 (Patient Registration):** The system shall allow receptionists and administrators to register new patients with mandatory attributes: full name, date of birth, and contact details.
+- **FR-01 (Patient Registration):** The system shall allow receptionists and administrators to register new patients with mandatory attributes: full name, date of birth, contact details, and address.
 - **FR-02 (Patient Search & Profile):** The system shall allow receptionists and administrators to search for patients by full name or national identification number and display their demographic details.
 - **FR-03 (Patient Record Modification):** The system shall allow receptionists and administrators to update existing patient demographic and contact information.
 - **FR-04 (Patient Deactivation):** The system shall allow receptionists and administrators to deactivate a patient record while preserving all past appointments and medical history (soft deactivation; records are never purged).
@@ -119,7 +119,7 @@ The backlog represents a single, strictly ordered sequence prioritized according
 
 1. **US-01 (Authentication & Access):** As any staff member, I want to log in with my username and password, so that I can securely reach only the functionality permitted by my role.
 2. **US-02 (Register Doctor):** As an administrator, I want to register a doctor with their medical specialisation and schedule, so that they can be assigned to clinical consultations.
-3. **US-03 (Register Patient — Baseline Anchor):** As a receptionist, I want to register a new patient with their name, date of birth, and contact details, so that they can be booked for appointments.
+3. **US-03 (Register Patient — Baseline Anchor):** As a receptionist, I want to register a new patient with their name, date of birth, contact details, and address, so that they can be booked for appointments.
 4. **US-04 (Search Existing Patient):** As a receptionist, I want to search for registered patients by name or identification number, so that I can quickly retrieve their profiles and avoid creating duplicate records.
 5. **US-05 (Schedule Appointment & Conflict Prevention):** As a receptionist, I want to schedule an appointment for a patient with a designated doctor and time slot, so that patient visits are arranged without double-booking conflicts.
 6. **US-06 (Record Diagnosis and Visit Notes):** As a doctor, I want to record visit dates, clinical diagnoses, and consultation notes, so that an accurate and permanent medical record is preserved.
@@ -183,7 +183,7 @@ The backlog represents a single, strictly ordered sequence prioritized according
 
 A backlog item is declared **Done** and eligible for release only when all of the following conditions are satisfied:
 
-1. **Pull Request Workflow:** Code is committed on a feature branch and merged into `main` strictly through an approved Pull Request (no direct pushes to `main`).
+1. **Pull Request Workflow:** Code is committed on a feature branch and merged into `main` strictly through a self-reviewed Pull Request (no direct pushes to `main`).
 2. **Automated Unit Testing:** Unit tests verifying business logic and validation rules are written, executed, and passing in GitHub Actions CI.
 3. **End-to-End Test Suite:** Automated end-to-end and integration tests covering the affected user flow pass green in the pipeline.
 4. **Container Build and Publish:** The application container image builds successfully and is automatically pushed to GitHub Container Registry (GHCR).
@@ -208,15 +208,15 @@ For example: `3-t-05-3-conflict-rule`. One branch is used per task (or per small
 ### 5.1 Sprint Length and Cadence
 
 - **Sprint Length:** 2 weeks (10 working days).
-- **Number of Sprints:** 4 sprints mapped across the semester project timeline.
+- **Number of Sprints:** 4 delivery sprints. The original Sprints 1–4 (5 October – 29 November 2026) ended without a completed story, so the same scope was re-planned as Sprints 5–8 (see section 8.2).
 - **Justification:** A two-week cadence provides ample time to build and verify a complete vertical slice of functionality from database schema to containerized delivery, while allowing four iterative opportunities to inspect and adapt development before final project defense (avoiding the high process overhead of 1-week cycles and the lack of course correction of 1-month cycles).
 
 ### 5.2 Sprint Roadmap Outline
 
-- **Sprint 1 — Walking Skeleton:** Establish repository conventions, database migrations, authentication (`US-01`), doctor registration (`US-02`), branching model, and the automated CI pipeline running linting and unit tests (`CI setup`).
-- **Sprint 2 — Core Records:** Deliver patient register (`US-03`), patient search (`US-04`), patient modification (`US-09`), and initial user administration (`US-14`) end-to-end; configure automated container image publishing to GHCR (`CD publish`).
-- **Sprint 3 — Appointments and Clinical Notes:** Implement appointment booking with double-booking prevention (`US-05`), clinical notes recording (`US-06`), and medical history access (`US-07`).
-- **Sprint 4 — Harden and Observe:** Implement clinical CSV export (`US-08`), complete user account administration (`US-10`), end-to-end test suite in CI (`E2E`), and runtime health/observability monitoring (`metrics`).
+- **Sprint 5 — Walking Skeleton:** Authentication (`US-01`), doctor registration (`US-02`), patient registration (`US-03`), and the CI pipeline running linting, build, and unit tests (`CI setup`).
+- **Sprint 6 — Booking and Accounts:** Patient search (`US-04`), appointment booking with double-booking prevention (`US-05`), patient modification (`US-09`), user administration (`US-10`), and container publishing to GHCR (`CD publish`).
+- **Sprint 7 — Clinical Records and Lifecycle:** Clinical notes (`US-06`), medical history (`US-07`), the doctor's schedule (`US-11`), appointment changes and status (`US-12`, `US-13`, `US-14`), and doctor and patient updates or deactivation (`US-15`, `US-16`, `US-17`).
+- **Sprint 8 — Harden and Observe:** CSV export (`US-08`), account deactivation (`US-18`), the invented stories (`US-19`, `US-20`, `US-21`), end-to-end tests in CI (`E2E`), and health and monitoring (`metrics`).
 
 ### 5.3 Scrum Ceremonies
 
@@ -337,7 +337,7 @@ The scenario is grouped into six epics. E6 represents the engineering and delive
 
 | ID | Task | Kind | Depends on |
 | :--- | :--- | :---: | :--- |
-| **T-03.1** | Patient entity schema and migration (name, date of birth, contact details) | Code | T-01.1 |
+| **T-03.1** | Patient entity schema and migration (name, date of birth, contact details, address) | Code | T-01.1 |
 | **T-03.2** | Service method to register a patient with input validation | Code | T-03.1 |
 | **T-03.3** | Patient registration form for receptionists | Code | T-03.2, T-01.3 |
 | **T-03.4** | Unit tests verifying mandatory patient attributes and date-of-birth format | Test — automated | T-03.2 |
@@ -397,6 +397,7 @@ The scenario is grouped into six epics. E6 represents the engineering and delive
 | **T-07.1** | Service method retrieving previous consultation records for authorized doctor | Code | T-06.1 |
 | **T-07.2** | Clinical history view interface in doctor portal | Code | T-07.1 |
 | **T-07.3** | Automated permission tests checking non-medical staff receive 403 on records | Test — automated | T-07.1 |
+| **T-07.4** | Manual verification of the clinical-history interface | Test — manual | T-07.2 |
 
 ---
 
@@ -409,6 +410,13 @@ The scenario is grouped into six epics. E6 represents the engineering and delive
 | **T-08.1** | Service method generating CSV format from consultation data | Code | T-06.1 |
 | **T-08.2** | Role-protected CSV download route and interface trigger | Code | T-08.1, T-01.3 |
 | **T-08.3** | Automated tests asserting CSV header correctness and unauthorized role refusal | Test — automated | T-08.2 |
+| **T-08.4** | Manual verification of the CSV download flow | Test — manual | T-08.2 |
+
+---
+
+#### US-09 to US-21
+
+Each remaining story has three sub-issues on the board: `T-XX.1` (implementation), `T-XX.2` (automated tests), and `T-XX.3` (manual verification). Both testing tasks are blocked by the implementation task. A story is split further when it enters a sprint.
 
 ---
 
@@ -503,30 +511,33 @@ The project uses the following scale:
 
 ### 8.1 Velocity and Planning
 
-Sprint 1 capacity is an opening estimate of **12 to 15 points**. After Sprint 1, capacity is a measurement based on what actually finished at the review, not optimism. Pipeline tasks carry points and consume sprint capacity alongside application features.
+The opening estimate was **12 to 15 points** per sprint. Sprints 1 to 4 completed **0 story points**: planning and workflow documentation were finished, but no story was built. There is therefore no measured velocity yet, and Sprint 5 will provide the first one. Pipeline tasks carry points and consume sprint capacity alongside application features.
 
 ---
 
-### 8.2 Four-Sprint Plan
+### 8.2 Sprint Plan (re-planned on 28 December 2026)
 
-| Sprint | Goal | Stories | Pts |
-| :---: | :--- | :--- | :---: |
-| **1** | Walking skeleton: login works, pipeline builds and publishes | US-01, US-02, CI setup | **15** |
-| **2** | Patient and doctor records end to end, container published | US-03, US-04, US-09, CD | **10** |
-| **3** | Appointments and clinical notes | US-05, US-06, US-07 | **10** |
-| **4** | Export, user admin, tests and monitoring | US-08, US-10, E2E, metrics | **13** |
+The original plan covered 48 points and left `US-11` to `US-21` (24 points) without a sprint. Comparing this document with the GitHub Project exposed that gap. The new plan contains all 72 points:
+
+| Sprint | Dates | Goal | Stories | Pts |
+| :---: | :--- | :--- | :--- | :---: |
+| **5** | 28 Dec – 10 Jan | Walking skeleton: login and registration work, CI is green | US-01, US-02, US-03, CI setup | **18** |
+| **6** | 11 – 24 Jan | Booking without conflicts, accounts, image published | US-04, US-05, US-09, US-10, CD | **17** |
+| **7** | 25 Jan – 7 Feb | Clinical records and the full appointment lifecycle | US-06, US-07, US-11 to US-17 | **18** |
+| **8** | 8 – 21 Feb | Export, invented stories, E2E tests, monitoring | US-08, US-18 to US-21, E2E, metrics | **19** |
+
+**Risk:** every sprint is above the opening estimate of 12 to 15 points. If Sprint 5 confirms a lower velocity, the first items to leave the plan are the `P3` stories (`US-19`, `US-20`, `US-21`; 9 points).
 
 ---
 
 ### 8.3 Dependency Verification
 
-Every sprint strictly respects dependency lines:
+- Sprint 5 delivers authentication (`US-01`) and the doctor and patient entities (`US-02`, `US-03`), unblocking scheduling.
+- Sprint 6 delivers booking (`US-05`) and accounts (`US-10`), unblocking clinical notes, appointment changes, and account deactivation.
+- Sprint 7 delivers clinical notes (`US-06`) before the history that reads them (`US-07`).
+- Sprint 8 depends only on earlier sprints: `US-08` needs `US-06`; `US-18` and `US-21` need `US-10`; `US-19` needs `US-05`; `US-20` needs `US-07`; and E2E needs `US-05` and the published image.
 
-- Sprint 1 delivers authentication (`US-01`) and the doctor entity (`US-02`), unblocking core workflows.
-- Sprint 2 establishes patient management (`US-03`, `US-04`, `US-09`), unblocking appointment scheduling.
-- Sprint 3 delivers appointments with the conflict rule (`US-05`), clinical notes (`US-06`), and history access (`US-07`).
-- Sprint 4 delivers reporting (`US-08`), user administration (`US-10`), and automated E2E tests and monitoring.
-No story is scheduled in a sprint before its prerequisites are met.
+No story is scheduled in a sprint before its prerequisites. Within a sprint, the native *blocked by* relationships decide the order.
 
 ---
 
@@ -544,4 +555,25 @@ No story is scheduled in a sprint before its prerequisites are met.
 
 The product backlog is managed in the [Hospital Management GitHub Project](https://github.com/users/Bienvee3/projects/1).
 
-Repository workflow policies are documented in the [Git workflow](./docs/git-workflow.md) and [branching strategy](./docs/branching-strategy.md).
+The board uses the columns Backlog, Ready, In Progress, In Review, and Done, with a work-in-progress limit of 2 for In Progress and In Review. Every story has points, a priority, and a sprint.
+
+---
+
+## 11. Branching strategy
+
+| Criterion | GitHub Flow (feature branching) | Git Flow | Trunk-based |
+| :--- | :--- | :--- | :--- |
+| Permanent branches | `main` | `main` and `develop` | `main` |
+| Branch lifetime | Days, until the pull request merges | Days to a whole release | Hours, two days at most |
+| Release | Tag on `main` | `release/*` branch, then a tag | Tag on `main`, unfinished work behind flags |
+| Advantages | Simple; every change has an issue, a pull request, and checks | Separates released code; supports several versions and hotfixes | Constant integration; very few conflicts |
+| Disadvantages | Long-lived branches bring conflicts back | Double merges, more conflicts, slower delivery | Needs a strong test suite and flag discipline |
+
+**Chosen: GitHub Flow.**
+
+1. **Team size:** one developer, so a `develop` branch would coordinate nobody.
+2. **Release frequency:** one version in production, with no parallel maintenance.
+3. **Test maturity:** there is no automated suite yet, which rules out trunk-based development for now.
+4. **CI/CD fit:** a pull request runs the checks, a merge to `main` publishes a development image, and a `v*` tag publishes a release. This is the planned pipeline.
+
+The full policy is in the [branching strategy](./docs/branching-strategy.md), the daily routine is in the [Git workflow](./docs/git-workflow.md), and the exercises behind this comparison are in the [Lab 5 practice log](./docs/lab5-practice.md).
