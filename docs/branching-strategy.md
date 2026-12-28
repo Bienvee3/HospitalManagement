@@ -10,7 +10,7 @@ Flow and trunk-based development is in the
 | :--- | :--- | :--- |
 | Team size | One developer | No need for a `develop` branch to coordinate work |
 | Release frequency | One version, released from `main` | No `release/*` branches or merge-backs |
-| Test maturity | No automated suite yet | Trunk-based development would be unsafe |
+| Test maturity | The automated suite is new and small | Trunk-based development would be unsafe |
 | Planned CI/CD | Triggers on pull request, `main`, and `v*` | Matches one permanent branch plus tags |
 | Parallel features | One or two at a time | Short branches are enough isolation |
 
@@ -30,7 +30,8 @@ Flow and trunk-based development is in the
   `vMAJOR.MINOR.PATCH`. `v0.1.0` contains documentation
   only; the first version with a working application will be `v0.2.0`. The
   author creates the tag, always on a commit already merged into `main`.
-- Once CI exists, its lint and test checks must also be required before merge.
+- The three CI jobs (lint and unit tests, integration tests, image and end-to-end
+  tests) are required before merge. See [Testing and CI](testing.md).
 
 ```text
 main:     A------M------R (tag v0.2.0)

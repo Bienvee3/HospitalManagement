@@ -41,8 +41,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "${PWD}:/w" -w /w python:3.13.18-slim-trix
 | `final` | Clean base image, non-root user, virtual environment, source | Yes |
 
 A failing check makes `docker build --target test` exit with a non-zero code. This
-was verified by breaking an assertion: the build stopped with exit code 1. The CI
-workflow will rely on that code.
+was verified by breaking an assertion: the build stopped with exit code 1.
 
 ## Decisions
 
