@@ -430,6 +430,7 @@ Each remaining story has three sub-issues on the board: `T-XX.1` (implementation
 | **T-P.2** | Multi-stage Dockerfile and GitHub Actions workflow publishing image to GHCR | Pipeline | T-P.1 |
 | **T-P.3** | Playwright test setup integrated into GitHub Actions CI | Pipeline | T-P.2, US-05 |
 | **T-P.4** | Application health endpoint (`/health`) and basic metric logging | Code | None |
+| **T-P.5** | FastAPI skeleton, container image, and Compose | Code | None |
 
 ---
 
@@ -577,3 +578,16 @@ The board uses the columns Backlog, Ready, In Progress, In Review, and Done, wit
 4. **CI/CD fit:** a pull request runs the checks, a merge to `main` publishes a development image, and a `v*` tag publishes a release. This is the planned pipeline.
 
 The full policy is in the [branching strategy](./docs/branching-strategy.md), the daily routine is in the [Git workflow](./docs/git-workflow.md), and the exercises behind this comparison are in the [Lab 5 practice log](./docs/lab5-practice.md).
+
+---
+
+## 12. Running the application
+
+Docker is the only requirement.
+
+```bash
+cp .env.example .env     # then set POSTGRES_PASSWORD
+docker compose up -d --build --wait
+```
+
+The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
