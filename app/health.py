@@ -24,7 +24,7 @@ def health(
     database_available: Annotated[bool, Depends(database_is_available)],
 ) -> Health:
     """Report whether this instance can serve requests, including its database."""
-    if database_available:
+    if not database_available:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return Health(
         status="ok" if database_available else "unavailable",
