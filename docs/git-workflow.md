@@ -12,7 +12,7 @@ The normal path is: create the linked branch, make and inspect changes with
 `Closes #<issue-number>`, self-review the diff, squash-merge, then update
 `main`, delete the local branch, and run `git fetch --prune`.
 
-## Everyday commands
+## Safe everyday commands
 
 - Stage deliberately with `git add <path>` and inspect staged content with
   `git diff --staged` before committing.
