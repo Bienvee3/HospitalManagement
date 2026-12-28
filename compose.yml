@@ -1,0 +1,32 @@
+name: hospital-management
+
+services:
+  app:
+    build: .
+    image: hospital-management:local
+    environment:
+      DATABASE_URL: postgresql+psycopg://hospital:${POSTGRES_PASSWORD:?Copy .env.example to .env and set it}@db:5432/hospital
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_USER: hospital
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set it}
+      POSTGRES_DB: hospital
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hospital -d hospital"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db-data:
