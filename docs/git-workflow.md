@@ -1,4 +1,4 @@
-# Git workflow
+# Git workflow: commands and conventions
 
 ## Working agreement and conventions
 
