@@ -2,14 +2,17 @@
 
 ## Decision
 
-This individual, four-sprint project uses **GitHub Flow (feature branching)**.
-It suits one developer because each task gets a short-lived, issue-linked
-branch; it supports parallel work without maintaining a long-lived `develop`
-branch; and it works directly with the planned CI/CD triggers on pull requests,
-`main`, and `v*` tags. Git Flow would add release and merge-back overhead with
-no team or release cadence benefit, while trunk-based development requires a
-more mature automated test suite and feature-flag discipline than the project
-currently has.
+This project uses **GitHub Flow (feature branching)**. The comparison with Git
+Flow and trunk-based development is in the
+[README](../README.md#11-branching-strategy). The deciding criteria:
+
+| Criterion | This project | Consequence |
+| :--- | :--- | :--- |
+| Team size | One developer | No need for a `develop` branch to coordinate work |
+| Release frequency | One version, released from `main` | No `release/*` branches or merge-backs |
+| Test maturity | No automated suite yet | Trunk-based development would be unsafe |
+| Planned CI/CD | Triggers on pull request, `main`, and `v*` | Matches one permanent branch plus tags |
+| Parallel features | One or two at a time | Short branches are enough isolation |
 
 ## Branches, review, and release
 
@@ -21,13 +24,16 @@ currently has.
   `<issue-number>-<story-or-task-id>-<short-description>`.
 - The author self-reviews the PR, checking scope, automated checks,
   documentation, secrets, and `Closes #<issue-number>`. PRs use **Squash and
-  merge**; head branches are deleted after merging.
+  merge**, the only merge method enabled in the repository settings; head
+  branches are deleted automatically after merging.
 - Releases use annotated Semantic Versioning tags on `main`:
-  `vMAJOR.MINOR.PATCH`. `v0.1.0` is the first working release.
+  `vMAJOR.MINOR.PATCH`. `v0.1.0` contains documentation
+  only; the first version with a working application will be `v0.2.0`. The
+  author creates the tag, always on a commit already merged into `main`.
 - Once CI exists, its lint and test checks must also be required before merge.
 
 ```text
-main:     A------M------R (v0.1.0)
+main:     A------M------R (tag v0.2.0)
                  ^
 task:       B---C   squash merge
              issue-linked, short lived
@@ -43,13 +49,15 @@ chosen merely to make Git continue.
 
 ## Practice evidence
 
-The public repository list does not contain the four `branching-*` practice
-repositories described in the earlier draft. Their exercises must not be
-treated as completed evidence. The existing merged PR for issue `#3` verifies
-the feature-branch/PR workflow only; it does not demonstrate trunk-based
-development, Git Flow, or the conflict exercises.
+The Lab 5 exercises were run on 28 December 2026 in local repositories with
+local remotes, because the project owner decided not to publish the practice
+repositories. Commands, results, and commit graphs are in the
+[practice log](./lab5-practice.md).
 
-At the project owner's request, practice repositories will not be published
-publicly. Any remaining Lab 5 hands-on exercises need local evidence before
-they can be marked complete. The forking exercise also needs a second GitHub
-identity or a partner, so it remains blocked until one is available.
+| Exercise | Status |
+| :--- | :--- |
+| Trunk-based: flags, rebase conflict, release branch, cherry-pick | Done locally |
+| Feature branching: two conflict methods, three merge styles | Done locally; the pull request buttons were reproduced with their Git commands |
+| Git Flow: features, release, hotfix, two conflicts | Done locally |
+| Conflicts in depth and unrelated histories | Done locally |
+| Forking | **Pending**: needs a partner or a second GitHub account |
