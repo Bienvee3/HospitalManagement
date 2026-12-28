@@ -1,4 +1,4 @@
-# Git workflow (Lab 4)
+# Git workflow: commands and conventions
 
 ## Working agreement and conventions
 
