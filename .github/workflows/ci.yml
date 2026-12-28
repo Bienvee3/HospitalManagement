@@ -78,8 +78,11 @@ jobs:
     needs: integration
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # only the publishing steps below use it
     env:
-      APP_VERSION: ci-${{ github.run_number }}
+      APP_VERSION: sha-${{ github.sha }}
       POSTGRES_PASSWORD: cionly
     steps:
       - uses: actions/checkout@v7
@@ -109,3 +112,15 @@ jobs:
           name: e2e-reports
           path: reports/
           if-no-files-found: ignore
+      - name: Publish the image that passed the tests
+        if: github.event_name == 'push'
+        env:
+          IMAGE: ghcr.io/bienvee3/hospitalmanagement
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "$APP_VERSION" main; do
+            docker tag hospital-management:local "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:main" >> "$GITHUB_STEP_SUMMARY"

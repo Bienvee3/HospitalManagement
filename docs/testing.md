@@ -44,14 +44,17 @@ push to `main`.
 | Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP | Integration job passed |
 
 - **`needs`** chains the jobs, so a failed unit test stops the slower ones.
-- **One build:** the end-to-end test uses the image built in the same job.
-  Publishing that image is issue
-  [#146](https://github.com/Bienvee3/HospitalManagement/issues/146).
+- **One build:** the job tests the image it built and publishes that same image,
+  never a second build.
+- **Publishing:** only a push to `main` publishes, after every test has passed, to
+  `ghcr.io/bienvee3/hospitalmanagement` with the tags `main` and `sha-<commit>`. A
+  pull request never publishes. Release tags such as `0.2.0` belong to Lab 8.
 - **`docker compose up --wait`** waits for the health check, so the first test
   does not run against a container that is still starting.
 - **`if: always()`** uploads test reports, the coverage report, and container logs
   as artifacts, also after a failure.
-- **Least privilege:** the workflow token can only read the repository.
+- **Least privilege:** the workflow token can only read the repository, except in
+  the third job, which may also write packages.
 - **Required checks:** branch protection on `main` demands all three jobs,
   including from administrators.
 

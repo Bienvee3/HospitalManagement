@@ -91,6 +91,11 @@ rebuild is slightly slower than *cache* because the source is copied twice.
 `.dockerignore` reduces the context from 1.3 MB and 160 files to 76 kB and 10 files. It also keeps
 `.env` out of every image.
 
+## Publishing
+
+GitHub Actions publishes the image to the GitHub Container Registry after a merge
+into `main`. See [Testing and continuous integration](testing.md#pipeline).
+
 ## Secrets
 
 A build argument is not a secret. An image built with `--build-arg TOKEN=abc123`
@@ -108,7 +113,5 @@ the database password is supplied only when the container starts.
 
 ## Not done yet
 
-- Publishing the image to GHCR: issue
-  [#146](https://github.com/Bienvee3/HospitalManagement/issues/146).
 - Database migrations: they arrive with the first table, in issue
   [#40](https://github.com/Bienvee3/HospitalManagement/issues/40).
