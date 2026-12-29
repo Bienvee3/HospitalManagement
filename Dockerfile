@@ -15,7 +15,7 @@ FROM build AS test
 COPY requirements-dev.txt pyproject.toml ./
 RUN pip install --no-cache-dir --require-hashes -r requirements-dev.txt
 COPY tests/ tests/
-RUN ruff check . && ruff format --check . && pytest
+RUN ruff check . && ruff format --check . && pytest --cov
 
 # Stage 3: only what the application needs to run.
 FROM python:${PYTHON_VERSION}-slim-trixie AS final

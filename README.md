@@ -574,14 +574,14 @@ The board uses the columns Backlog, Ready, In Progress, In Review, and Done, wit
 
 1. **Team size:** one developer, so a `develop` branch would coordinate nobody.
 2. **Release frequency:** one version in production, with no parallel maintenance.
-3. **Test maturity:** there is no automated suite yet, which rules out trunk-based development for now.
+3. **Test maturity:** the automated suite is new and small, which rules out trunk-based development for now.
 4. **CI/CD fit:** a pull request runs the checks, a merge to `main` publishes a development image, and a `v*` tag publishes a release. This is the planned pipeline.
 
 The full policy is in the [branching strategy](./docs/branching-strategy.md), the daily routine is in the [Git workflow](./docs/git-workflow.md), and the exercises behind this comparison are in the [Lab 5 practice log](./docs/lab5-practice.md).
 
 ---
 
-## 12. Running the application
+## 12. Running and testing the application
 
 Docker is the only requirement.
 
@@ -591,3 +591,5 @@ docker compose up -d --build --wait
 ```
 
 The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
+
+Lint and unit tests run with `docker build --target test .`. GitHub Actions runs them on every pull request, followed by integration tests and end-to-end tests against the built image; `main` accepts a merge only when all three jobs pass. Test levels, commands, and evidence are in [Testing and continuous integration](./docs/testing.md).
