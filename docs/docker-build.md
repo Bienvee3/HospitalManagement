@@ -38,7 +38,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "${PWD}:/w" -w /w python:3.13.18-slim-trix
 | :--- | :--- | :--- |
 | `build` | Installs the locked dependencies into `/venv`, then copies the source | Only `/venv` and `app/` are copied out |
 | `test` | Adds Ruff and pytest; runs lint, format check, and unit tests | No. BuildKit skips it unless `--target test` is used |
-| `final` | Clean base image, non-root user, virtual environment, source | Yes |
+| `final` | Clean base image without `pip`, non-root user, virtual environment, source | Yes |
 
 A failing check makes `docker build --target test` exit with a non-zero code. This
 was verified by breaking an assertion: the build stopped with exit code 1.
@@ -55,6 +55,8 @@ was verified by breaking an assertion: the build stopped with exit code 1.
 - **Non-root:** the process runs as UID 10001 and cannot write to `/srv`.
 - **Exec-form entrypoint:** Uvicorn is process 1 and receives `SIGTERM` directly.
   `docker compose stop` took 1 second and the exit code was 0.
+- **No `pip` in the final image:** the application installs nothing, and the libraries
+  bundled with `pip` had known vulnerabilities. See [Publishing](publishing.md#vulnerability-scan).
 - **`ARG` values last:** changing the version or commit rebuilds no layer.
 - **`/health`** returns 503 when the database is unreachable, so an instance that
   cannot serve requests is not reported as healthy.
@@ -96,7 +98,8 @@ rebuild is slightly slower than *cache* because the source is copied twice.
 ## Publishing
 
 GitHub Actions publishes the image to the GitHub Container Registry after a merge
-into `main`. See [Testing and continuous integration](testing.md#pipeline).
+into `main` and gives it a version when a `v*` tag is pushed. See
+[Publishing](publishing.md).
 
 ## Secrets
 

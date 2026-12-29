@@ -57,16 +57,17 @@ push to `main`.
 
 | Job | Contents | Starts when |
 | :--- | :--- | :--- |
-| Lint and unit tests | Ruff, unit tests, coverage gate | At once |
+| Lint and unit tests | Ruff, unit tests, coverage gate, tests of the version script | At once |
 | Integration tests | PostgreSQL service container | Unit job passed |
-| Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP and in Chromium | Integration job passed |
+| Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP and in Chromium, scans it for vulnerabilities | Integration job passed |
 
 - **`needs`** chains the jobs, so a failed unit test stops the slower ones.
 - **One build:** the job tests the image it built and publishes that same image,
   never a second build.
-- **Publishing:** only a push to `main` publishes, after every test has passed, to
-  `ghcr.io/bienvee3/hospitalmanagement` with the tags `main` and `sha-<commit>`. A
-  pull request never publishes. Release tags such as `0.2.0` belong to Lab 8.
+- **Publishing:** only a push to `main` publishes, after every check has passed, to
+  `ghcr.io/bienvee3/hospitalmanagement` with the tags `sha-<commit>`, `0.3.0-dev.N`, and
+  `main`. A pull request never publishes. A release reuses that image; see
+  [Publishing](publishing.md).
 - **`docker compose up --wait`** waits for the health check, so the first test
   does not run against a container that is still starting.
 - **`if: always()`** uploads test reports, the coverage report, and container logs
