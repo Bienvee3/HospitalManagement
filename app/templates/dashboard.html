@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ user.role.value | capitalize }} dashboard{% endblock %}
+{% block account %}
+<form method="post" action="/logout">
+  <span>Signed in as {{ user.username }}</span>
+  <button class="secondary">Log out</button>
+</form>
+{% endblock %}
+{% block content %}
+<h1>{{ user.role.value | capitalize }} dashboard</h1>
+<p>No tools are available for this role yet.</p>
+{% endblock %}

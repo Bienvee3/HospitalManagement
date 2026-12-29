@@ -58,7 +58,9 @@ was verified by breaking an assertion: the build stopped with exit code 1.
 - **`ARG` values last:** changing the version or commit rebuilds no layer.
 - **`/health`** returns 503 when the database is unreachable, so an instance that
   cannot serve requests is not reported as healthy.
-- **Compose:** the application waits for a healthy database, only the application
+- **Migrations:** a `migrate` service with the same image updates the tables once and
+  exits. The application starts only if it succeeds, so it never meets an old schema.
+- **Compose:** the migration waits for a healthy database, only the application
   port is published, and only on `127.0.0.1`.
 
 ## Measurements
@@ -110,8 +112,3 @@ the database password is supplied only when the container starts.
 | Application process killed with `SIGKILL` | Healthy again after 1.3 s (NFR-02 allows 30 s) |
 | Database stopped | `/health` returned 503 in about 4 s, the time Docker takes to report that the name `db` does not exist |
 | Database started again | `/health` returned 200 without restarting the application |
-
-## Not done yet
-
-- Database migrations: they arrive with the first table, in issue
-  [#40](https://github.com/Bienvee3/HospitalManagement/issues/40).
