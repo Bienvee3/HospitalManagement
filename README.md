@@ -431,6 +431,7 @@ Each remaining story has three sub-issues on the board: `T-XX.1` (implementation
 | **T-P.3** | Playwright test setup integrated into GitHub Actions CI | Pipeline | T-P.2, US-05 |
 | **T-P.4** | Application health endpoint (`/health`) and basic metric logging | Code | None |
 | **T-P.5** | FastAPI skeleton, container image, and Compose | Code | None |
+| **T-P.6** | Versioned releases, image promotion, and CI report | Pipeline | T-P.1, T-P.2 |
 
 ---
 
@@ -576,7 +577,7 @@ The board uses the columns Backlog, Ready, In Progress, In Review, and Done, wit
 1. **Team size:** one developer, so a `develop` branch would coordinate nobody.
 2. **Release frequency:** one version in production, with no parallel maintenance.
 3. **Test maturity:** the automated suite is new and small, which rules out trunk-based development for now.
-4. **CI/CD fit:** a pull request runs the checks, a merge to `main` publishes a development image, and a `v*` tag publishes a release. This is the planned pipeline.
+4. **CI/CD fit:** a pull request runs the checks, a merge to `main` publishes a development image, and a `v*` tag publishes a release.
 
 The full policy is in the [branching strategy](./docs/branching-strategy.md), the daily routine is in the [Git workflow](./docs/git-workflow.md), and the exercises behind this comparison are in the [Lab 5 practice log](./docs/lab5-practice.md).
 
@@ -596,3 +597,53 @@ Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `adminis
 The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
 
 Lint and unit tests run with `docker build --target test .`. GitHub Actions runs them on every pull request, followed by integration tests and end-to-end tests against the built image; `main` accepts a merge only when all three jobs pass. Test levels, commands, and evidence are in [Testing and continuous integration](./docs/testing.md).
+
+Published versions are in [GitHub Releases](https://github.com/Bienvee3/HospitalManagement/releases) and at `ghcr.io/bienvee3/hospitalmanagement`. [Publishing](./docs/publishing.md) explains how to run one without building it.
+
+---
+
+## 13. Continuous integration and versioning report
+
+### 13.1 Why this project needs continuous integration
+
+The application stores medical data, separates three roles, and must never book a doctor twice. A mistake in any of these can go unnoticed on a developer's computer: the page still opens, but the wrong person can read it. The project also depends on parts that no single test sees together: Python code, a PostgreSQL schema, and a container image.
+
+Without CI, checking all of that would depend on one person remembering to run every command, on one computer, before each merge. CI runs the same checks, in a clean environment, on every change.
+
+### 13.2 What it improves
+
+**Workflow.** Each pull request goes through three jobs, from cheapest to most expensive: lint and unit tests (about 25 seconds), integration tests against PostgreSQL (20 to 40 seconds), and the built image tested over HTTP and in a browser (1 to 4 minutes). A failed job stops the next ones, so a simple mistake is reported in seconds. A merge into `main` publishes the image that was tested; nobody builds or uploads anything by hand.
+
+**Errors.** Each level finds mistakes that the others cannot. These are real cases from this repository:
+
+| Problem | Found by | Why it would have been missed |
+| :--- | :--- | :--- |
+| Inactive accounts could log in (deliberate) | Unit tests | The login page looks the same |
+| Logging out left the session valid (deliberate) | Integration tests | The browser had already deleted its cookie |
+| The image listened on the wrong port (deliberate) | End-to-end tests | The source code was correct |
+| Pipeline scripts were not executable (**not** deliberate) | First CI job, in 15 seconds | Windows ignores that permission, so they worked locally |
+| `pip` brought five high-severity vulnerabilities into the image (**not** deliberate) | Image scan | Every test passed |
+
+**Collaboration.** `main` accepts a change only through a pull request with the three jobs green, including from the administrator. In a team, this means that anyone can start from `main` knowing that it works, that reviewers can discuss design instead of running tests by hand, and that nobody has to ask whether a change was tested: the result is next to the code. This is an individual project, so it benefits today from the record and the blocked merges; the rest would apply as soon as a second person joined.
+
+### 13.3 Cost and limits
+
+CI needs maintenance and adds a few minutes to each change. It only finds what a test or a scan looks for: when all jobs pass, the known rules hold, but the application may still contain errors. That is why the tests themselves were checked by [breaking the code on purpose](./docs/testing.md#breaking-the-code-on-purpose). The jobs still run on GitHub's computers; the self-hosted runner is pending.
+
+### 13.4 Versioning strategy
+
+Releases use **Semantic Versioning**: MAJOR for incompatible changes, MINOR for new functions, and PATCH for corrections. It was chosen over dates or plain build numbers because the number tells the reader whether updating is safe. While the version is `0.x`, an incompatible change increases MINOR.
+
+| Git event | Version | Purpose |
+| :--- | :--- | :--- |
+| Pull request | None | Build and test only |
+| Merge into `main` | `0.3.0-dev.42` | Development |
+| Tag `v0.3.0-rc.1` | `0.3.0-rc.1` | Acceptance testing |
+| Tag `v0.3.0` | `0.3.0` | Production |
+
+- **The version comes from Git.** Creating a tag is the only manual step, and a malformed tag is rejected.
+- **The image is built once.** A release gives a new name to the image that CI tested, so the candidate and the release have the same digest. Rebuilding could bring in different content that no test has seen.
+- **Published versions never change.** A correction gets a new number. Deployments use an exact version or a digest, never `latest`.
+- **It fits GitHub Flow.** There is one permanent branch and one version in production, so tags on `main` are enough and no release branches are needed.
+
+The complete rules are in [Versioning](./docs/versioning.md). How to release, revoke a credential, or withdraw a version is in [Publishing](./docs/publishing.md).

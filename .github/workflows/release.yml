@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# Releases run one at a time, so two of them never compete for `latest`.
+concurrency:
+  group: release
+
+env:
+  IMAGE: ghcr.io/bienvee3/hospitalmanagement
+
+jobs:
+  check:
+    name: Check the tag and find the tested image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.VERSION }}
+      channel: ${{ steps.version.outputs.CHANNEL }}
+      commit: ${{ steps.commit.outputs.COMMIT }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the version rules need every tag
+      - id: version
+        run: .github/scripts/version.sh | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+      - id: commit
+        run: echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Find the image that CI tested for this commit
+        run: .github/scripts/promote.sh --check
+        env:
+          COMMIT: ${{ steps.commit.outputs.COMMIT }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+      - name: Require a commit that is already on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main ||
+            { echo "::error::The tagged commit is not on main"; exit 1; }
+      - name: Require a release candidate on the same commit
+        if: steps.version.outputs.CHANNEL == 'release'
+        run: |
+          [ -n "$(git tag --points-at HEAD --list "$GITHUB_REF_NAME-rc.*")" ] ||
+            { echo "::error::No $GITHUB_REF_NAME-rc.N tag on this commit"; exit 1; }
+
+  publish:
+    name: Promote the image and create the release
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # `production` waits for a reviewer and accepts only v* tags. Nothing is deployed yet.
+    environment:
+      name: ${{ needs.check.outputs.channel == 'release' && 'production' || 'test' }}
+      deployment: false
+    permissions:
+      contents: write # creates the GitHub Release
+      packages: write # adds names to the image
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      CHANNEL: ${{ needs.check.outputs.channel }}
+      COMMIT: ${{ needs.check.outputs.commit }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Promote the tested image without rebuilding it
+        shell: bash
+        run: |
+          releases=$(git tag --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' || true)
+          LATEST=false
+          if [ "$(head -1 <<< "$releases")" = "$GITHUB_REF_NAME" ]; then LATEST=true; fi
+          previous=$(grep -vx "$GITHUB_REF_NAME" <<< "$releases" | head -1 || true)
+          export LATEST
+          { echo "LATEST=$LATEST"; echo "PREVIOUS=$previous"; } >> "$GITHUB_ENV"
+
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          .github/scripts/promote.sh | tee names.txt
+          { echo '```'; cat names.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Create the GitHub Release with generated notes
+        shell: bash
+        run: |
+          options=(--verify-tag --generate-notes --notes "Image: \`$(head -1 names.txt)\`")
+          if [ "$CHANNEL" = rc ]; then
+            options+=(--prerelease)
+          else
+            options+=("--latest=$LATEST")
+          fi
+          if [ -n "$PREVIOUS" ]; then options+=(--notes-start-tag "$PREVIOUS"); fi
+          gh release create "$GITHUB_REF_NAME" "${options[@]}"
