@@ -141,7 +141,8 @@ jobs:
           fi
           versions=$(.github/scripts/version.sh)
           version=$(sed -n 's/^VERSION=//p' <<< "$versions")
-          for tag in "$APP_VERSION" "$version" main; do
+          # The commit name goes last: if it exists, the others were published too.
+          for tag in "$version" main "$APP_VERSION"; do
             docker tag hospital-management:local "$IMAGE:$tag"
             docker push "$IMAGE:$tag"
           done
