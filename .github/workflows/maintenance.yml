@@ -1,0 +1,30 @@
+name: Maintenance
+
+# Cleans the computer that deploys. GitHub's computers need none: they are deleted.
+on:
+  schedule:
+    - cron: "0 17 * * 1" # Mondays, 17:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+    name: Remove old images
+    if: vars.DEPLOY_RUNNER != ''
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER || '"ubuntu-24.04"') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Remove old images of this application
+        shell: bash
+        run: |
+          {
+            echo '```'
+            docker system df
+            deploy/clean_images.sh
+            docker system df
+            df -h / | tail -1
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -5,7 +5,8 @@ set -euo pipefail
 source_folder=$(cd "$(dirname "$0")/.." && pwd)
 sandbox=$(mktemp -d)
 export PROJECT=deploy-check IMAGE=localhost:5055/hospital
-unset POSTGRES_PASSWORD SEED_PASSWORD APP_PORT # the CI job sets its own, and they would win
+# The CI job sets its own settings, and the runner its own history. Neither may be used here.
+unset POSTGRES_PASSWORD SEED_PASSWORD APP_PORT DEPLOYMENTS_DIR
 url=http://127.0.0.1:8055
 
 # shellcheck disable=SC2329 # the trap calls it
