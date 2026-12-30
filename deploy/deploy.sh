@@ -3,7 +3,8 @@
 #   deploy.sh ENVIRONMENT VERSION              deploy, for example: test 0.3.0
 #   deploy.sh ENVIRONMENT rollback [VERSION]   default: the version before the current one
 #   deploy.sh ENVIRONMENT status
-# ENVIRONMENT is test or production. Its settings are in .env.ENVIRONMENT.
+# ENVIRONMENT is test or production. Its settings are environment variables, as in the
+# pipeline, or lines of .env.ENVIRONMENT. A variable wins over the file.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -20,7 +21,18 @@ fail() {
   exit 1
 }
 
-compose() { docker compose -p "$project" --env-file "$settings" "$@"; }
+env_file=()
+if [[ -f $settings ]]; then env_file=(--env-file "$settings"); fi
+compose() { docker compose -p "$project" "${env_file[@]}" "$@"; }
+
+# Prints one setting, or nothing if it is missing.
+setting() {
+  if [[ -n ${!1:-} ]]; then
+    echo "${!1}"
+  elif [[ -f $settings ]]; then
+    sed -n "s/^$1=//p" "$settings" | tr -d '\r'
+  fi
+}
 
 running_image() { docker inspect --format '{{.Config.Image}}' "$project-app-1" 2> /dev/null || true; }
 
@@ -132,13 +144,13 @@ show_status() {
 }
 
 if [[ ! $environment =~ ^(test|production)$ || -z $action ]]; then
-  sed -n '2,6s/^# //p' "$0" >&2
+  sed -n '2,7s/^# //p' "$0" >&2
   exit 2
 fi
-[[ -f $settings ]] || fail "$settings is missing. Copy .env.example and set its values"
-port=$(sed -n 's/^APP_PORT=\([0-9]*\).*/\1/p' "$settings")
-[[ -n $port ]] || fail "$settings does not set APP_PORT"
-url=http://127.0.0.1:$port
+for name in POSTGRES_PASSWORD APP_PORT; do
+  [[ -n $(setting "$name") ]] || fail "$name is missing. Set it in the GitHub environment or in $settings"
+done
+url=http://127.0.0.1:$(setting APP_PORT)
 mkdir -p .deployments
 
 case $action in

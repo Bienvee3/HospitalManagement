@@ -1,5 +1,7 @@
 # Hospital Management — DevOps Project
 
+[![CI](https://github.com/Bienvee3/HospitalManagement/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bienvee3/HospitalManagement/actions/workflows/ci.yml)
+
 ## 1. Project overview
 
 This project delivers a streamlined **Hospital Administration Web Application** designed to manage core healthcare operational workflows, including patient administration, doctor scheduling, appointment lifecycle management, and consultation records under role-based access control.
@@ -433,6 +435,7 @@ Each remaining story has three sub-issues on the board: `T-XX.1` (implementation
 | **T-P.5** | FastAPI skeleton, container image, and Compose | Code | None |
 | **T-P.6** | Versioned releases, image promotion, and CI report | Pipeline | T-P.1, T-P.2 |
 | **T-P.7** | Deployment script with smoke test and rollback | Pipeline | T-P.6 |
+| **T-P.8** | Deployment from the pipeline, with approval for production | Pipeline | T-P.7 |
 
 ---
 
@@ -664,4 +667,6 @@ The strategy is **regular deployment**: stop the old version, start the new one.
 | Version with a broken login, rejected by the smoke test | 10.5 s |
 | Version that never starts, rejected by the health check | 42.2 s |
 
-Blue-green would remove the interruption at the cost of a proxy and a second copy of the application. The reasons, the steps, the rollback rule for the database, and who decides are in [Deployment](./docs/deployment.md). Starting the deployment from the pipeline is pending.
+Blue-green would remove the interruption at the cost of a proxy and a second copy of the application. The reasons, the steps, the rollback rule for the database, and who decides are in [Deployment](./docs/deployment.md).
+
+The pipeline runs the same script. Every merge into `main` is deployed to `test`; a release tag waits for the owner's approval and is then deployed to `production`; a pull request is never deployed. Today those deployments run on GitHub's computers, which prove that the image starts and answers and are then deleted; the self-hosted runner is pending. The jobs, the secrets, and the steps to release and roll back are in [Pipeline](./docs/pipeline.md).

@@ -39,8 +39,8 @@ only this one was measured here.
 Both run the same image and have their own database, passwords, and port. They are a
 prototype on the developer's computer, separate from the development stack. To create one,
 copy `.env.example` to `.env.test` or `.env.production`, set the values, and give each a
-different `APP_PORT`. Git ignores these files. The commands need Docker, `curl`, and Bash;
-on Windows, use Git Bash.
+different `APP_PORT`. Git ignores these files; the pipeline passes the same settings as
+variables instead. The commands need Docker, `curl`, and Bash; on Windows, use Git Bash.
 
 ## What the command does
 
@@ -78,9 +78,9 @@ because Docker starts the same containers again (`restart: unless-stopped`).
 
 ## Who decides
 
-1. The owner approves the release in the GitHub environment `production`.
-2. The owner deploys it to `test` and tries what changed.
-3. The owner deploys the same version to `production`, outside busy hours.
+The [pipeline](pipeline.md) deploys every merge and every candidate to `test`. A release waits
+in the GitHub environment `production` until the owner has tried it in `test` and approves,
+outside busy hours.
 
 Anyone with access to the computer and this page can run a rollback, without asking first:
 restoring the service comes before finding the cause. Withdrawing the version afterwards is
@@ -112,14 +112,14 @@ per second and measured the time without a correct answer.
   five, so a good version is confirmed sooner. A shorter limit would also reject a version
   that is only slow to start.
 
-[`test_deploy.sh`](../deploy/test_deploy.sh) repeats the failures automatically: 14 cases
+[`test_deploy.sh`](../deploy/test_deploy.sh) repeats the failures automatically: 15 cases
 with good and broken versions, in a temporary registry and database. CI runs it on every
 pull request, before an image can be published.
 
 ## Limits
 
-- A person starts the deployment. The workflow that does it on a tag belongs to Lab 10, and
-  the runner that lets GitHub reach this computer, to Lab 11.
+- The pipeline deploys on GitHub's computers, where nothing stays running. The runner that lets
+  GitHub reach this computer belongs to Lab 11; until then, these copies are deployed by hand.
 - There is no backup before a migration. PostgreSQL undoes a migration that fails halfway,
   but not one that succeeds and deletes the wrong thing.
 - Two deployments to the same environment at the same time are not prevented.

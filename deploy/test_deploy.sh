@@ -5,6 +5,7 @@ set -euo pipefail
 source_folder=$(cd "$(dirname "$0")/.." && pwd)
 sandbox=$(mktemp -d)
 export PROJECT=deploy-check IMAGE=localhost:5055/hospital
+unset POSTGRES_PASSWORD SEED_PASSWORD APP_PORT # the CI job sets its own, and they would win
 url=http://127.0.0.1:8055
 
 # shellcheck disable=SC2329 # the trap calls it
@@ -21,7 +22,7 @@ mkdir deploy
 cp "$source_folder/deploy/deploy.sh" deploy/
 cp "$source_folder/compose.yml" .
 printf 'POSTGRES_PASSWORD=check\nSEED_PASSWORD=check\nAPP_PORT=8055\n' > .env.test
-cp .env.test .env.production
+echo "APP_PORT=8055" > .env.production # its password comes from a variable, as in the pipeline
 
 docker run -d --name deploy-check-registry -p 127.0.0.1:5055:5000 registry:2.8.3 > /dev/null
 
@@ -62,7 +63,8 @@ check() {
 }
 
 check "a version that does not exist is refused" 1 "no answer" "is not published" test 9.9.9
-check "production refuses a candidate" 1 "no answer" "only releases" production 1.5.0-rc.1
+check "a missing password is reported first" 1 "no answer" "POSTGRES_PASSWORD is missing" production 1.0.0
+POSTGRES_PASSWORD=check check "production refuses a candidate" 1 "no answer" "only releases" production 1.5.0-rc.1
 check "the first deployment works" 0 commit-of-1.0.0 "10 of 10" test 1.0.0
 check "there is nothing to go back to yet" 1 commit-of-1.0.0 "no earlier version" test rollback
 check "a new version replaces the old one" 0 commit-of-1.1.0 "10 of 10" test 1.1.0
