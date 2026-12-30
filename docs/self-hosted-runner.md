@@ -57,7 +57,7 @@ Remove-Item Env:RUNNER_TOKEN
 
 # 3. Start it, and send the deployments to it
 docker compose -f runner/compose.yml up -d
-gh variable set DEPLOY_RUNNER --body '[\"self-hosted\",\"deploy\"]'
+'["self-hosted","deploy"]' | gh variable set DEPLOY_RUNNER
 ```
 
 ## Operate
@@ -74,9 +74,39 @@ gh variable set DEPLOY_RUNNER --body '[\"self-hosted\",\"deploy\"]'
 - **Disk:** [`maintenance.yml`](../.github/workflows/maintenance.yml) runs every Monday. It
   keeps the five newest images of this application and those in use. It does not use
   `docker system prune`, which would also delete stopped containers of other projects.
-- **Limits:** two processors and 2 GB of memory. One job at a time.
+- **Limits:** two processors and 2 GB of memory. One job at a time; when several arrive
+  together, the next one can take a minute to start.
 - **History:** deployments are written in `.deployments/`, outside the runner's work folder,
   so a rollback by hand and the pipeline see the same list.
+
+## Problems, reproduced on purpose
+
+Run on 30 December 2026 on this runner, in [one workflow
+run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52841450049) of a temporary
+branch. The last two were tried on the computer itself.
+
+| Problem | What it shows | Cause | Correction |
+| :--- | :--- | :--- | :--- |
+| Missing tool | `dotnet: command not found` | The image has only what was installed: `git`, `curl`, `jq`, Python, and Docker, but no Node, .NET, or Java | Add it to the image, or use a `setup-*` action |
+| Missing path | `mytool: command not found`, although `.bashrc` includes its folder | A job does not read `.bashrc` | Write the folder to `$GITHUB_PATH` |
+| Leftover | `The container name "/drill-leftover" is already in use` | The previous step left its container behind | Remove it in a step with `if: always()` |
+| Empty folder | A container started by the job sees nothing in the job's folder, **without any error** | Docker looks for that path on the computer, not in the runner. It created an empty folder owned by root | Send the files as a stream, or avoid the mount, as `deploy.sh` does |
+| No runner with the labels | The job stays **queued**, also without any error | No runner has the label `gpu` | Correct the label and cancel the run |
+| `localhost` | `Failed to connect to 127.0.0.1 port 8081` | Inside a normal container, `localhost` is the container | `network_mode: host` |
+| The tests changed the real history | Invented versions in `.deployments/test.log` | `test_deploy.sh` inherited `DEPLOYMENTS_DIR` from the runner | The script now ignores it; the history was restored |
+
+**What it remembers.** A counter in the home folder gave 1 and then 2 in two jobs: they share
+the computer. After creating the container again the counter was gone, but GitHub still
+recognised the same runner, because only its registration is kept outside.
+
+## Evidence
+
+| Check | Result |
+| :--- | :--- |
+| Deployment to `test` from GitHub | `0.4.0-dev.29` in 18 seconds, and it is still running |
+| The 15 cases of `test_deploy.sh`, inside the runner | All passed |
+| Interruption for users, measured with `probe.sh` | 2.6 seconds |
+| Rollback by hand after a deployment by the runner | Returned to `0.3.0` with the shared history |
 
 ## Remove
 

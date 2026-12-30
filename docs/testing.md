@@ -85,7 +85,8 @@ A push to `main` then deploys the published image to `test`. The complete chain 
 - **Required checks:** branch protection on `main` demands these three jobs,
   including from administrators.
 
-The jobs run on GitHub-hosted runners. The self-hosted runner belongs to Lab 11.
+These jobs run on GitHub's computers. Only deployments use the
+[self-hosted runner](self-hosted-runner.md).
 
 ## Coverage gate
 

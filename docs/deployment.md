@@ -118,8 +118,8 @@ pull request, before an image can be published.
 
 ## Limits
 
-- The pipeline deploys on GitHub's computers, where nothing stays running. The runner that lets
-  GitHub reach this computer belongs to Lab 11; until then, these copies are deployed by hand.
+- Both environments share one computer, which must be on. The pipeline reaches it through a
+  [self-hosted runner](self-hosted-runner.md).
 - There is no backup before a migration. PostgreSQL undoes a migration that fails halfway,
   but not one that succeeds and deletes the wrong thing.
 - Two deployments to the same environment at the same time are not prevented.

@@ -436,6 +436,7 @@ Each remaining story has three sub-issues on the board: `T-XX.1` (implementation
 | **T-P.6** | Versioned releases, image promotion, and CI report | Pipeline | T-P.1, T-P.2 |
 | **T-P.7** | Deployment script with smoke test and rollback | Pipeline | T-P.6 |
 | **T-P.8** | Deployment from the pipeline, with approval for production | Pipeline | T-P.7 |
+| **T-P.9** | Self-hosted runner for the deployments | Pipeline | T-P.8 |
 
 ---
 
@@ -632,7 +633,7 @@ Without CI, checking all of that would depend on one person remembering to run e
 
 ### 13.3 Cost and limits
 
-CI needs maintenance and adds a few minutes to each change. It only finds what a test or a scan looks for: when all jobs pass, the known rules hold, but the application may still contain errors. That is why the tests themselves were checked by [breaking the code on purpose](./docs/testing.md#breaking-the-code-on-purpose). The jobs still run on GitHub's computers; the self-hosted runner is pending.
+CI needs maintenance and adds a few minutes to each change. It only finds what a test or a scan looks for: when all jobs pass, the known rules hold, but the application may still contain errors. That is why the tests themselves were checked by [breaking the code on purpose](./docs/testing.md#breaking-the-code-on-purpose). These jobs run on GitHub's computers, and the deployments on a [self-hosted runner](./docs/self-hosted-runner.md).
 
 ### 13.4 Versioning strategy
 
@@ -669,4 +670,4 @@ The strategy is **regular deployment**: stop the old version, start the new one.
 
 Blue-green would remove the interruption at the cost of a proxy and a second copy of the application. The reasons, the steps, the rollback rule for the database, and who decides are in [Deployment](./docs/deployment.md).
 
-The pipeline runs the same script. Every merge into `main` is deployed to `test`; a release tag waits for the owner's approval and is then deployed to `production`; a pull request is never deployed. Today those deployments run on GitHub's computers, which prove that the image starts and answers and are then deleted; the self-hosted runner is pending. The jobs, the secrets, and the steps to release and roll back are in [Pipeline](./docs/pipeline.md).
+The pipeline runs the same script. Every merge into `main` is deployed to `test`; a release tag waits for the owner's approval and is then deployed to `production`; a pull request is never deployed. The deployments run on the project's own computer through a [self-hosted runner](./docs/self-hosted-runner.md), so the application stays available. The jobs, the secrets, and the steps to release and roll back are in [Pipeline](./docs/pipeline.md).
