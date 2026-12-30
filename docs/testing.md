@@ -65,6 +65,9 @@ push to `main`.
 | Integration tests | PostgreSQL service container | Unit job passed |
 | Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP and in Chromium, checks the [deployment script](deployment.md#rehearsal), scans it for vulnerabilities | Integration job passed |
 
+A push to `main` then deploys the published image to `test`. The complete chain is in
+[Pipeline](pipeline.md).
+
 - **`needs`** chains the jobs, so a failed unit test stops the slower ones.
 - **One build:** the job tests the image it built and publishes that same image,
   never a second build.
@@ -79,7 +82,7 @@ push to `main`.
   Playwright trace.
 - **Least privilege:** the workflow token can only read the repository, except in
   the third job, which may also write packages.
-- **Required checks:** branch protection on `main` demands all three jobs,
+- **Required checks:** branch protection on `main` demands these three jobs,
   including from administrators.
 
 The jobs run on GitHub-hosted runners. The self-hosted runner belongs to Lab 11.

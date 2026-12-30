@@ -53,12 +53,14 @@ in the release notes allows anyone to check it.
 
 ## Who may release
 
-Only the repository owner, the only account with write access. A release needs all of this:
+Only the repository owner, the only account with write access. A release needs the first
+three, and its deployment to production also needs the fourth:
 
 1. The tagged commit is on `main`, so it passed the required checks.
 2. The registry holds the image that CI tested for that commit.
 3. A candidate tag (`-rc.N`) exists on the same commit.
-4. The owner approves the job in the `production` environment, which accepts only `v*` tags.
+4. The owner approves the deployment in the `production` environment, which accepts only
+   `v*` tags.
 
 This is an individual project, so the person who creates the tag also approves it. The
 approval prevents accidents; it is not an independent review.

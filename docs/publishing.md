@@ -18,12 +18,12 @@ git tag -a v0.3.0-rc.1 -m "Release candidate 1 for 0.3.0"
 git push origin v0.3.0-rc.1
 # after testing the candidate, on the same commit:
 git tag -a v0.3.0 -m "Release 0.3.0" v0.3.0-rc.1^{}
-git push origin v0.3.0      # then approve the run in GitHub Actions
+git push origin v0.3.0      # then approve its deployment in GitHub Actions
 ```
 
 [`release.yml`](../.github/workflows/release.yml) checks the tag, finds the image that CI
-tested for that commit, adds the new names to it, and creates the GitHub Release. It
-contains no `docker build`: a second build would be a different image that no test has
+tested for that commit, adds the new names to it, creates the GitHub Release, and
+[deploys it](pipeline.md). It contains no `docker build`: a second build would be a different image that no test has
 seen. The rules for tags are in [Versioning](versioning.md).
 
 ## Using each channel
@@ -50,8 +50,9 @@ them, so it can only contain what was known when it was built: its commit.
 
 - **Workflow token:** read-only by default. Only the job that publishes may write
   packages, and only the release job may create a release. It expires with the job.
-- **Environments:** `test` has no rules and receives candidates. `production` requires
-  approval and accepts only `v*` tags. Neither holds secrets, because none are needed.
+- **Environments:** `test` has no rules and receives merges and candidates. `production`
+  requires approval and accepts only `v*` tags. Each holds the password of its own database;
+  see [Pipeline](pipeline.md#environments-variables-and-secrets).
 - **Pull requests** never publish.
 - **Servers** need no credential to pull a public image. If the package became private,
   they would get a token that can only read packages.
