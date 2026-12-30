@@ -26,8 +26,12 @@ templates = Jinja2Templates(Path(__file__).parent / "templates")
 
 # The pages each role may open. The pages themselves enforce it with require_role.
 templates.env.globals["TOOLS"] = {
-    Role.ADMINISTRATOR: {"/doctors": "Doctors", "/patients": "Patients"},
-    Role.RECEPTIONIST: {"/patients": "Patients"},
+    Role.ADMINISTRATOR: {
+        "/appointments": "Appointments",
+        "/patients": "Patients",
+        "/doctors": "Doctors",
+    },
+    Role.RECEPTIONIST: {"/appointments": "Appointments", "/patients": "Patients"},
 }
 
 ERROR_MESSAGES = {

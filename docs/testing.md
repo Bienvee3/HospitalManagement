@@ -4,16 +4,17 @@
 
 | Level | Folder | Tests | What is real | What only this level finds here |
 | :--- | :--- | ---: | :--- | :--- |
-| Unit | `tests/unit` | 80 | One process, no database | Wrong limit or condition in a rule |
-| Integration | `tests/integration` | 41 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
-| End-to-end | `tests/e2e` | 2 | The built image, started with Compose | Wrong port, entry point, or missing file |
-| UI | `tests/ui` | 4 | The same container and a Chromium browser | Wrong label, message, or navigation |
+| Unit | `tests/unit` | 129 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 62 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| End-to-end | `tests/e2e` | 3 | The built image, started with Compose | Wrong port, entry point, or missing file |
+| UI | `tests/ui` | 5 | The same container and a Chromium browser | Wrong label, message, or navigation |
 
 A check belongs to the cheapest level that can catch the mistake.
 
 - **Boundaries:** a session is valid one second before its 8 hours and invalid at
   exactly 8 hours; a password may have 72 bytes but not 73; a working day may last one
-  minute but not zero; a patient may be born today but not tomorrow.
+  minute but not zero; a patient may be born today but not tomorrow; a time can be
+  booked until one second before it starts.
 - **Test doubles:** `authenticate` gets a stub in place of the database, and a mock
   checks that an unknown username still costs one password check.
 - **Controlled clock:** the time is passed as an argument in unit tests and replaced
@@ -106,6 +107,8 @@ the experiments below do.
 | `pool_pre_ping` removed | Passed | **Failed** | – | Local run |
 | Logging out keeps the session in the database | Passed | **Failed** | – | Local run |
 | Uvicorn listens on port 8001 inside the image | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52339372255) |
+| Conflict rule removed from the list of free times | **Failed** | – | – | Local run |
+| Unique index on doctor and time removed | Passed | **Failed** | – | Local run |
 | Phone field renamed in the patient form but not in the rules | Passed | **Failed** | **Failed** | Local run |
 | Login error message reworded | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52342698155) |
 
@@ -118,13 +121,15 @@ What the experiments show:
 - `needs` works: after a unit failure, the slower jobs never started.
 - Removing `pool_pre_ping` left the unit tests green. The line runs, but only a real
   database shows what it does.
+- Without the unique index, the application still hides taken times, so the unit tests stay
+  green. Only the database can stop two people who book at the same moment.
 - Rewording the message breaks no rule, route, or query, so the lower levels stay green
   and are right to. Only the level that reads the page notices.
 
 ## User stories and their tests
 
 A dash means that no test of that kind is planned: the levels below already cover the
-story. US-01 to US-03 are implemented; the rest is the plan from the
+story. US-01, US-02, US-03, and US-05 are implemented; the rest is the plan from the
 [README](../README.md#62-task-decomposition-for-top-stories).
 
 | Story | Unit | Integration | E2E and UI | Manual | State |
@@ -133,7 +138,7 @@ story. US-01 to US-03 are implemented; the rest is the plan from the
 | US-02 Register doctor | Required fields, formats, limits, working hours | Saved doctor, repeated email, 401, 403 | Correct the hours, then register, in Chromium | Form and specialisation picker | **Done** |
 | US-03 Register patient | Required fields, formats, limits, date of birth | Saved patient, repeated number, `/api/patients`, 401, 403 | Correct the phone, then register, in Chromium | Form and messages | **Done** |
 | US-04 Search patient | – (the rule is a query) | Name, identifier, no result | – | Empty state | Planned |
-| US-05 Schedule appointment | Conflict rule and its boundaries | Database constraint, 409 | Book, then clash | Messages and empty state | Planned |
+| US-05 Schedule appointment | Conflict rule and its boundaries, working hours, clock change in March | Database constraint, 409, two bookings at the same moment, 401, 403 | Book, then clash, over HTTP; a slot taken meanwhile, in Chromium | Messages and empty states | **Done** |
 | US-06 Record diagnosis | Required fields | Only the assigned doctor | Record a note | Entry screen | Planned |
 | US-07 Review history | – (the rule is a permission) | Own patients only, 403 | – | History screen | Planned |
 | US-08 Export CSV | Row format | Only own records, 403 | Download | Opens in Excel | Planned |
@@ -190,3 +195,20 @@ Run on 30 December 2026 in the same way as the previous one.
 | Register the same identification number again | "Another patient is already registered with this number"; nothing is saved | Pass |
 | Empty the number and submit | The patient is registered without a number | Pass |
 | Repeat at 375 pixels | No horizontal scrolling of the page; the table scrolls inside its box | Pass |
+
+## Manual test: booking an appointment (T-05.7)
+
+Run on 30 December 2026 in the same way as the previous ones, starting from an empty database.
+
+| Step | Expected | Result |
+| :--- | :--- | :--- |
+| Open the appointments without any | "No appointments from today on." | Pass |
+| Book without doctors, then without patients | The form says which one is missing and what to do | Pass |
+| Submit the empty form | The browser marks the doctor as required; nothing is sent | Pass |
+| Open the form with a date in 2020 | "Choose a date from today to one year ahead"; the doctor stays | Pass |
+| Choose the doctor's day off | "No free times on this day" and the weekly hours | Pass |
+| Choose a working day, 08:00 to 14:00 | 12 times, from 08:00 to 13:30 | Pass |
+| Book 10:00 after somebody else has taken it | "Another appointment already has this time"; patient and reason stay; 10:00 is no longer offered | Pass |
+| Choose 10:30 and submit | The doctor's calendar opens with the date, the time, and the status `Scheduled` | Pass |
+| Open the appointments as a doctor | "Your role does not have access to this page" | Pass |
+| Repeat at 375 pixels | No horizontal scrolling of the page | Pass; the menu took three lines, so it now has its own row |

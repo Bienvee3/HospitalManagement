@@ -117,6 +117,10 @@ legend {
 }
 
 @media (max-width: 30rem) {
+  header nav {
+    flex-basis: 100%;
+  }
+
   .login,
   .card {
     padding: 1.25rem;
@@ -143,6 +147,19 @@ legend {
 
 [aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+  max-width: 48rem;
+  margin-bottom: 1rem;
+}
+
+.filters .field {
+  margin: 0;
 }
 
 .table {

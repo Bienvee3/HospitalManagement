@@ -15,6 +15,18 @@
 </div>
 {% endmacro %}
 
+{# A list to choose from. `options` holds (value, text) pairs. #}
+{% macro choice(name, label, options, form, errors, empty="Choose one", required=true) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}" {{ "required" if required }} {{ invalid(name, errors) }}>
+    <option value="">{{ empty }}</option>
+    {% for value, text in options %}<option value="{{ value }}" {{ "selected" if form[name] == value | string }}>{{ text }}</option>{% endfor %}
+  </select>
+  {{ message(name, errors) }}
+</div>
+{% endmacro %}
+
 {% macro summary(errors) %}
 {% if errors %}<p class="error" role="alert">Nothing was saved. Correct the fields marked below.</p>{% endif %}
 {% endmacro %}
