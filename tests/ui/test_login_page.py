@@ -3,14 +3,8 @@
 import os
 import re
 
-import pytest
 from pages import LoginPage
 from playwright.sync_api import Page, expect
-
-
-@pytest.fixture(scope="session")
-def base_url():
-    return os.environ.get("BASE_URL", "http://localhost:8000")
 
 
 def test_a_failed_login_explains_itself_and_the_next_one_succeeds(page: Page):

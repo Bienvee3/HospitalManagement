@@ -1,0 +1,20 @@
+{% macro message(name, errors) %}
+{% if name in errors %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+{% endmacro %}
+
+{% macro invalid(name, errors) %}
+{% if name in errors %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}
+{% endmacro %}
+
+{# Extra arguments become attributes of the input. #}
+{% macro field(name, label, form, errors, required=true) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}{% if not required %} (optional){% endif %}</label>
+  <input id="{{ name }}" name="{{ name }}" value="{{ form[name] }}" {{ "required" if required }} {{ kwargs | xmlattr }} {{ invalid(name, errors) }}>
+  {{ message(name, errors) }}
+</div>
+{% endmacro %}
+
+{% macro summary(errors) %}
+{% if errors %}<p class="error" role="alert">Nothing was saved. Correct the fields marked below.</p>{% endif %}
+{% endmacro %}

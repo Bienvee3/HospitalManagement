@@ -50,7 +50,15 @@ h1 {
   line-height: 1.25;
 }
 
-.login {
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 0.5rem 1rem;
+}
+
+.login,
+.card {
   display: grid;
   max-width: 22rem;
   margin: 2rem auto;
@@ -60,13 +68,116 @@ h1 {
   border-radius: 0.5rem;
 }
 
+.card {
+  max-width: 36rem;
+  margin-block: 0;
+}
+
+.field,
+fieldset {
+  min-width: 0;
+  margin: 0 0 1rem;
+}
+
+.field label {
+  display: block;
+}
+
+.field input,
+.field select {
+  margin: 0;
+}
+
+fieldset {
+  padding: 0.5rem 1rem 1rem;
+  border: 1px solid #d5dce1;
+  border-radius: 0.25rem;
+}
+
+legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 6rem 1fr 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.day input {
+  min-width: 0;
+  margin: 0;
+}
+
+.day .error {
+  grid-column: 2 / -1;
+}
+
+@media (max-width: 30rem) {
+  .login,
+  .card {
+    padding: 1.25rem;
+  }
+
+  .day {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .day input {
+    padding-inline: 0.375rem;
+  }
+
+  .day span,
+  .day .error {
+    grid-column: 1 / -1;
+  }
+}
+
+.field .error,
+.day .error {
+  margin: 0.25rem 0 0;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.table {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  background: #fff;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.75rem;
+  border: 1px solid #d5dce1;
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+td.hours {
+  white-space: nowrap;
+}
+
 label {
   margin-bottom: 0.25rem;
   font-weight: 600;
 }
 
 input,
-button {
+select,
+button,
+.button {
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
@@ -74,17 +185,25 @@ button {
   font: inherit;
 }
 
-input {
+input,
+select {
   width: 100%;
   margin-bottom: 1rem;
+  background: #fff;
 }
 
-button {
+button,
+.button {
   background: var(--brand);
   border-color: var(--brand);
   color: #fff;
   font-weight: 600;
   cursor: pointer;
+}
+
+.button {
+  display: inline-block;
+  text-decoration: none;
 }
 
 button.secondary {
@@ -104,5 +223,10 @@ a {
 .error {
   margin: 0 0 1rem;
   color: var(--danger);
+  font-weight: 600;
+}
+
+.success {
+  color: #1c6b3a;
   font-weight: 600;
 }

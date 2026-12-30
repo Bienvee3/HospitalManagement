@@ -4,23 +4,24 @@
 
 | Level | Folder | Tests | What is real | What only this level finds here |
 | :--- | :--- | ---: | :--- | :--- |
-| Unit | `tests/unit` | 23 | One process, no database | Wrong limit or condition in a rule |
-| Integration | `tests/integration` | 25 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| Unit | `tests/unit` | 52 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 33 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
 | End-to-end | `tests/e2e` | 2 | The built image, started with Compose | Wrong port, entry point, or missing file |
-| UI | `tests/ui` | 2 | The same container and a Chromium browser | Wrong label, message, or navigation |
+| UI | `tests/ui` | 3 | The same container and a Chromium browser | Wrong label, message, or navigation |
 
 A check belongs to the cheapest level that can catch the mistake.
 
 - **Boundaries:** a session is valid one second before its 8 hours and invalid at
-  exactly 8 hours; a password may have 72 bytes but not 73.
+  exactly 8 hours; a password may have 72 bytes but not 73; a working day may last one
+  minute but not zero.
 - **Test doubles:** `authenticate` gets a stub in place of the database, and a mock
   checks that an unknown username still costs one password check.
 - **Controlled clock:** the time is passed as an argument in unit tests and replaced
   through a FastAPI dependency in integration tests. No test waits.
 - **Independent data:** every integration test creates its own username, so the
   order of the tests does not matter.
-- **Page object:** `tests/ui/pages.py` is the only place that knows how to find the
-  elements of the login form. Playwright waits by itself; no test sleeps.
+- **Page objects:** `tests/ui/pages.py` is the only place that knows how to find the
+  elements of a form. Playwright waits by itself; no test sleeps.
 
 ## Running the tests
 
@@ -38,16 +39,18 @@ docker run --rm --network container:hm-test-db \
   hospital-management:test pytest tests/integration
 docker stop hm-test-db
 
-# End-to-end tests against the running stack; SEED_PASSWORD must be set in .env
-docker compose up -d --build --wait
-docker run --rm --network container:hospital-management-app-1 --env-file .env \
+# End-to-end tests against a separate stack, because they leave records behind.
+# SEED_PASSWORD must be set in .env
+APP_PORT=8002 docker compose -p hm-test up -d --build --wait
+docker run --rm --network container:hm-test-app-1 --env-file .env \
   hospital-management:test pytest tests/e2e
 
 # UI tests: the same, after installing a browser in the temporary container
-docker run --rm --network container:hospital-management-app-1 --env-file .env \
+docker run --rm --network container:hm-test-app-1 --env-file .env \
   hospital-management:test sh -c '
     apt-get update && apt-get install -y libatomic1 &&
     playwright install --with-deps --only-shell chromium && pytest tests/ui'
+docker compose -p hm-test down -v
 ```
 
 ## Pipeline
@@ -82,7 +85,7 @@ The jobs run on GitHub-hosted runners. The self-hosted runner belongs to Lab 11.
 
 ## Coverage gate
 
-The unit job fails below **80%** line and branch coverage; the current value is 91%.
+The unit job fails below **80%** line and branch coverage; the current value is 90%.
 It measures the modules that hold rules. Routes, seeding, and migrations are excluded
 because they need PostgreSQL and are covered by the integration tests. The gate stops
 coverage from sliding down; it does not prove that results are checked, which is what
@@ -115,13 +118,13 @@ What the experiments show:
 ## User stories and their tests
 
 A dash means that no test of that kind is planned: the levels below already cover the
-story. Only US-01 is implemented; the rest is the plan from the
+story. US-01 and US-02 are implemented; the rest is the plan from the
 [README](../README.md#62-task-decomposition-for-top-stories).
 
 | Story | Unit | Integration | E2E and UI | Manual | State |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | US-01 Log in | Hashing, credentials, session limit, role check | Login and dashboard per role, 401, 403, logout, expiry, deactivation | Login journey over HTTP; form in Chromium | Error wording and empty fields | **Done** |
-| US-02 Register doctor | Required fields | Saved doctor, 403 | – | Form and specialisation picker | Planned |
+| US-02 Register doctor | Required fields, formats, limits, working hours | Saved doctor, repeated email, 401, 403 | Correct the hours, then register, in Chromium | Form and specialisation picker | **Done** |
 | US-03 Register patient | Required fields, date of birth | Saved patient, 401 on `/api/patients`, 403 | – | Form and messages | Planned |
 | US-04 Search patient | – (the rule is a query) | Name, identifier, no result | – | Empty state | Planned |
 | US-05 Schedule appointment | Conflict rule and its boundaries | Database constraint, 409 | Book, then clash | Messages and empty state | Planned |
@@ -154,3 +157,16 @@ Run on 28 December 2026 in the desktop browser and at 375 pixels wide.
 | Enter `doctor` with a wrong password | "Incorrect username or password"; the username stays, the password is cleared | Pass |
 | Open `/doctor/dashboard` without a session | The login form appears | Pass |
 | Repeat the wrong password at 375 pixels | Form and message fit without horizontal scrolling | Pass |
+
+## Manual test: doctor registration (T-02.5)
+
+Run on 30 December 2026 in Chromium, driven by a script and checked on its screenshots,
+at 1100 and 375 pixels wide.
+
+| Step | Expected | Result |
+| :--- | :--- | :--- |
+| Submit the empty form | The browser marks the full name as required; nothing is sent | Pass |
+| Open the specialisation picker | "Choose one" and 14 specialisations; free text is impossible | Pass |
+| Enter phone `12`, email `ana@example`, and Monday from 14:00 to 08:00 | One message under each of the three; the other values stay | Pass |
+| Correct them and submit | The list opens with "Ana Horvat is registered." and the hours in 24-hour format | Pass |
+| Repeat at 375 pixels | No horizontal scrolling of the page; the hours are readable | Failed at first: the hours were hidden. Each day now has its own line; Pass |

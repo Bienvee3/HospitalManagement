@@ -45,6 +45,12 @@ def client():
 
 
 @pytest.fixture
+def unique():
+    """A word that no other test uses."""
+    return f"unique-{next(numbers)}"
+
+
+@pytest.fixture
 def make_user(password_hash):
     """Every call creates another username, so tests never share an account."""
 
