@@ -4,20 +4,21 @@
 
 | Level | Folder | Tests | What is real | What only this level finds here |
 | :--- | :--- | ---: | :--- | :--- |
-| Unit | `tests/unit` | 52 | One process, no database | Wrong limit or condition in a rule |
-| Integration | `tests/integration` | 33 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| Unit | `tests/unit` | 80 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 41 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
 | End-to-end | `tests/e2e` | 2 | The built image, started with Compose | Wrong port, entry point, or missing file |
-| UI | `tests/ui` | 3 | The same container and a Chromium browser | Wrong label, message, or navigation |
+| UI | `tests/ui` | 4 | The same container and a Chromium browser | Wrong label, message, or navigation |
 
 A check belongs to the cheapest level that can catch the mistake.
 
 - **Boundaries:** a session is valid one second before its 8 hours and invalid at
   exactly 8 hours; a password may have 72 bytes but not 73; a working day may last one
-  minute but not zero.
+  minute but not zero; a patient may be born today but not tomorrow.
 - **Test doubles:** `authenticate` gets a stub in place of the database, and a mock
   checks that an unknown username still costs one password check.
 - **Controlled clock:** the time is passed as an argument in unit tests and replaced
-  through a FastAPI dependency in integration tests. No test waits.
+  through a FastAPI dependency in integration tests. No test waits. One test fixes the
+  time at half past midnight in Zagreb, when the date in UTC is still the day before.
 - **Independent data:** every integration test creates its own username, so the
   order of the tests does not matter.
 - **Page objects:** `tests/ui/pages.py` is the only place that knows how to find the
@@ -101,6 +102,7 @@ the experiments below do.
 | `pool_pre_ping` removed | Passed | **Failed** | – | Local run |
 | Logging out keeps the session in the database | Passed | **Failed** | – | Local run |
 | Uvicorn listens on port 8001 inside the image | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52339372255) |
+| Phone field renamed in the patient form but not in the rules | Passed | **Failed** | **Failed** | Local run |
 | Login error message reworded | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52342698155) |
 
 Every change was reverted. While a required job was red, GitHub refused the merge:
@@ -118,14 +120,14 @@ What the experiments show:
 ## User stories and their tests
 
 A dash means that no test of that kind is planned: the levels below already cover the
-story. US-01 and US-02 are implemented; the rest is the plan from the
+story. US-01 to US-03 are implemented; the rest is the plan from the
 [README](../README.md#62-task-decomposition-for-top-stories).
 
 | Story | Unit | Integration | E2E and UI | Manual | State |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | US-01 Log in | Hashing, credentials, session limit, role check | Login and dashboard per role, 401, 403, logout, expiry, deactivation | Login journey over HTTP; form in Chromium | Error wording and empty fields | **Done** |
 | US-02 Register doctor | Required fields, formats, limits, working hours | Saved doctor, repeated email, 401, 403 | Correct the hours, then register, in Chromium | Form and specialisation picker | **Done** |
-| US-03 Register patient | Required fields, date of birth | Saved patient, 401 on `/api/patients`, 403 | – | Form and messages | Planned |
+| US-03 Register patient | Required fields, formats, limits, date of birth | Saved patient, repeated number, `/api/patients`, 401, 403 | Correct the phone, then register, in Chromium | Form and messages | **Done** |
 | US-04 Search patient | – (the rule is a query) | Name, identifier, no result | – | Empty state | Planned |
 | US-05 Schedule appointment | Conflict rule and its boundaries | Database constraint, 409 | Book, then clash | Messages and empty state | Planned |
 | US-06 Record diagnosis | Required fields | Only the assigned doctor | Record a note | Entry screen | Planned |
@@ -170,3 +172,17 @@ at 1100 and 375 pixels wide.
 | Enter phone `12`, email `ana@example`, and Monday from 14:00 to 08:00 | One message under each of the three; the other values stay | Pass |
 | Correct them and submit | The list opens with "Ana Horvat is registered." and the hours in 24-hour format | Pass |
 | Repeat at 375 pixels | No horizontal scrolling of the page; the hours are readable | Failed at first: the hours were hidden. Each day now has its own line; Pass |
+
+## Manual test: patient registration (T-03.5)
+
+Run on 30 December 2026 in the same way as the previous one.
+
+| Step | Expected | Result |
+| :--- | :--- | :--- |
+| Submit the empty form | The browser marks the full name as required; nothing is sent | Pass |
+| Enter a date of birth in 2999 | The browser asks for today or earlier; nothing is sent | Pass |
+| Enter the year 1890, number `12/3`, and phone `12` | One message under each of the three; the other values stay | Pass |
+| Correct them and submit | The list opens with "Ivan Marić is registered." | Pass |
+| Register the same identification number again | "Another patient is already registered with this number"; nothing is saved | Pass |
+| Empty the number and submit | The patient is registered without a number | Pass |
+| Repeat at 375 pixels | No horizontal scrolling of the page; the table scrolls inside its box | Pass |

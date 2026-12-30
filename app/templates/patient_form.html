@@ -1,0 +1,16 @@
+{% extends "staff.html" %}
+{% import "fields.html" as fields %}
+{% block title %}Register patient{% endblock %}
+{% block content %}
+<form class="card" method="post" action="/patients">
+  <h1>Register patient</h1>
+  {{ fields.summary(errors) }}
+  {{ fields.field("full_name", "Full name", form, errors, maxlength=100) }}
+  {{ fields.field("date_of_birth", "Date of birth", form, errors, type="date", max=today) }}
+  {{ fields.field("national_id", "Identification number", form, errors, required=false) }}
+  {{ fields.field("phone", "Phone", form, errors, type="tel") }}
+  {{ fields.field("email", "Email", form, errors, required=false, type="email", maxlength=254) }}
+  {{ fields.field("address", "Address", form, errors, maxlength=200) }}
+  <button>Register patient</button>
+</form>
+{% endblock %}
