@@ -72,7 +72,8 @@ them, so it can only contain what was known when it was built: its commit.
 
 A published version is never replaced or reused, because someone may already run it.
 
-1. **Restore service:** deploy the previous good version by its digest.
+1. **Restore service:** `./deploy/deploy.sh production rollback`, as described in
+   [Deployment](deployment.md#rollback).
 2. **Move the floating names back**, so nobody else gets the bad one:
 
    ```bash

@@ -63,7 +63,7 @@ push to `main`.
 | :--- | :--- | :--- |
 | Lint and unit tests | Ruff, unit tests, coverage gate, tests of the version script | At once |
 | Integration tests | PostgreSQL service container | Unit job passed |
-| Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP and in Chromium, scans it for vulnerabilities | Integration job passed |
+| Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP and in Chromium, checks the [deployment script](deployment.md#rehearsal), scans it for vulnerabilities | Integration job passed |
 
 - **`needs`** chains the jobs, so a failed unit test stops the slower ones.
 - **One build:** the job tests the image it built and publishes that same image,
