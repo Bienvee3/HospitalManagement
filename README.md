@@ -432,6 +432,7 @@ Each remaining story has three sub-issues on the board: `T-XX.1` (implementation
 | **T-P.4** | Application health endpoint (`/health`) and basic metric logging | Code | None |
 | **T-P.5** | FastAPI skeleton, container image, and Compose | Code | None |
 | **T-P.6** | Versioned releases, image promotion, and CI report | Pipeline | T-P.1, T-P.2 |
+| **T-P.7** | Deployment script with smoke test and rollback | Pipeline | T-P.6 |
 
 ---
 
@@ -598,7 +599,7 @@ The API documentation is at <http://localhost:8000/docs> and the health check at
 
 Lint and unit tests run with `docker build --target test .`. GitHub Actions runs them on every pull request, followed by integration tests and end-to-end tests against the built image; `main` accepts a merge only when all three jobs pass. Test levels, commands, and evidence are in [Testing and continuous integration](./docs/testing.md).
 
-Published versions are in [GitHub Releases](https://github.com/Bienvee3/HospitalManagement/releases) and at `ghcr.io/bienvee3/hospitalmanagement`. [Publishing](./docs/publishing.md) explains how to run one without building it.
+Published versions are in [GitHub Releases](https://github.com/Bienvee3/HospitalManagement/releases) and at `ghcr.io/bienvee3/hospitalmanagement`. [Publishing](./docs/publishing.md) explains how to run one without building it. [Deployment](./docs/deployment.md) explains how to put one in the test or production environment.
 
 ---
 
@@ -647,3 +648,20 @@ Releases use **Semantic Versioning**: MAJOR for incompatible changes, MINOR for 
 - **It fits GitHub Flow.** There is one permanent branch and one version in production, so tags on `main` are enough and no release branches are needed.
 
 The complete rules are in [Versioning](./docs/versioning.md). How to release, revoke a credential, or withdraw a version is in [Publishing](./docs/publishing.md).
+
+---
+
+## 14. Deployment
+
+A published version reaches an environment with one command, `./deploy/deploy.sh test 0.3.0`. It updates the database, replaces the container, and runs a smoke test; if the new version fails, the previous one returns by itself. `./deploy/deploy.sh test rollback` goes back by hand.
+
+The strategy is **regular deployment**: stop the old version, start the new one. With one person, one computer, and few users, it is the one that can be operated safely, and the interruption is short. Measured with real versions on 30 December 2026:
+
+| Change | Users without service |
+| :--- | ---: |
+| `0.2.0` → `0.3.0` | 1.9 s |
+| Rollback to `0.2.0` | 1.9 s |
+| Version with a broken login, rejected by the smoke test | 10.5 s |
+| Version that never starts, rejected by the health check | 42.2 s |
+
+Blue-green would remove the interruption at the cost of a proxy and a second copy of the application. The reasons, the steps, the rollback rule for the database, and who decides are in [Deployment](./docs/deployment.md). Starting the deployment from the pipeline is pending.

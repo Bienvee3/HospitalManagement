@@ -112,6 +112,8 @@ jobs:
       - run: playwright install --with-deps --only-shell chromium
       - name: UI tests in Chromium
         run: pytest tests/ui --tracing retain-on-failure --screenshot only-on-failure --output reports/ui --junitxml=reports/ui.xml
+      - name: Deployment script with good and broken versions
+        run: deploy/test_deploy.sh
       - name: Scan the image for known vulnerabilities that have a fix
         shell: bash
         run: |
