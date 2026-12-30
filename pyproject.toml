@@ -6,7 +6,7 @@ testpaths = ["tests/unit"]
 source = ["app"]
 branch = true
 # Routes, seeding, and migrations need PostgreSQL: the integration tests cover them.
-omit = ["app/migrations/*", "app/pages.py", "app/seed.py"]
+omit = ["app/migrations/*", "app/*pages.py", "app/seed.py"]
 
 [tool.coverage.report]
 fail_under = 80

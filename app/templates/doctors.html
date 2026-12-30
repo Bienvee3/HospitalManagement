@@ -1,0 +1,28 @@
+{% extends "staff.html" %}
+{% block title %}Doctors{% endblock %}
+{% block content %}
+<h1>Doctors</h1>
+{% for doctor in doctors if doctor.id == registered %}
+<p class="success" role="status">{{ doctor.full_name }} is registered.</p>
+{% endfor %}
+<p><a class="button" href="/doctors/new">Register doctor</a></p>
+{% if doctors %}
+<div class="table">
+  <table>
+    <thead><tr><th>Name</th><th>Specialisation</th><th>Contact</th><th>Availability</th></tr></thead>
+    <tbody>
+      {% for doctor in doctors %}
+      <tr>
+        <td>{{ doctor.full_name }}</td>
+        <td>{{ doctor.specialisation }}</td>
+        <td>{{ doctor.phone }}<br>{{ doctor.email }}</td>
+        <td class="hours">{% for hours in doctor.availability %}{{ weekdays[hours.weekday] }} {{ hours.starts_at.strftime("%H:%M") }}–{{ hours.ends_at.strftime("%H:%M") }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>No doctors are registered yet.</p>
+{% endif %}
+{% endblock %}

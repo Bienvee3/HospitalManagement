@@ -24,6 +24,11 @@ from app.models import Role, User
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(Path(__file__).parent / "templates")
 
+# The pages each role may open. The pages themselves enforce it with require_role.
+templates.env.globals["TOOLS"] = {
+    Role.ADMINISTRATOR: {"/doctors": "Doctors"},
+}
+
 ERROR_MESSAGES = {
     status.HTTP_401_UNAUTHORIZED: "Log in to continue",
     status.HTTP_403_FORBIDDEN: "Your role does not have access to this page",

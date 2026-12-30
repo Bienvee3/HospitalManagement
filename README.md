@@ -592,7 +592,7 @@ cp .env.example .env     # then set POSTGRES_PASSWORD and SEED_PASSWORD
 docker compose up -d --build --wait
 ```
 
-Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `administrator` with the password in `SEED_PASSWORD`. Compose creates the tables and these demonstration accounts before the application starts.
+Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `administrator` with the password in `SEED_PASSWORD`. Compose creates the tables and these demonstration accounts before the application starts. An administrator can register doctors with their specialisation and weekly hours.
 
 The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
 

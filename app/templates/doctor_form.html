@@ -1,0 +1,38 @@
+{% extends "staff.html" %}
+{% import "fields.html" as fields %}
+{% block title %}Register doctor{% endblock %}
+{% block content %}
+<form class="card" method="post" action="/doctors">
+  <h1>Register doctor</h1>
+  {{ fields.summary(errors) }}
+  {{ fields.field("full_name", "Full name", form, errors, maxlength=100) }}
+  <div class="field">
+    <label for="specialisation">Specialisation</label>
+    <select id="specialisation" name="specialisation" required {{ fields.invalid("specialisation", errors) }}>
+      <option value="">Choose one</option>
+      {% for name in specialisations %}<option {{ "selected" if form.specialisation == name }}>{{ name }}</option>{% endfor %}
+    </select>
+    {{ fields.message("specialisation", errors) }}
+  </div>
+  {{ fields.field("phone", "Phone", form, errors, type="tel") }}
+  {{ fields.field("email", "Email", form, errors, type="email", maxlength=254) }}
+  <fieldset {{ fields.invalid("availability", errors) }}>
+    <legend>Weekly availability</legend>
+    <p>Leave both hours empty on a day off.</p>
+    {{ fields.message("availability", errors) }}
+    {% for day in weekdays %}
+    {% set weekday = loop.index0 %}
+    {% set row = "availability.%d" % weekday %}
+    <div class="day">
+      <span>{{ day }}</span>
+      {% for part, word in [("starts_at", "from"), ("ends_at", "to")] %}
+      {% set name = "%s_%d" % (part, weekday) %}
+      <input type="time" name="{{ name }}" value="{{ form[name] }}" aria-label="{{ day }} {{ word }}" {{ fields.invalid(row, errors) }}>
+      {% endfor %}
+      {% if row in errors %}<p class="error" id="{{ row }}-error">Enter a start and a later end</p>{% endif %}
+    </div>
+    {% endfor %}
+  </fieldset>
+  <button>Register doctor</button>
+</form>
+{% endblock %}
