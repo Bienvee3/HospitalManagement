@@ -1,0 +1,49 @@
+name: Deploy
+
+# Other workflows call this one like a function. It has no trigger of its own, so a pull
+# request cannot start it.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: test or production
+        type: string
+        required: true
+      version:
+        description: A published version, such as 0.3.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    # The variable moves this job to another computer without changing the file.
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER || '"ubuntu-24.04"') }}
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    concurrency: # one deployment at a time in each environment
+      group: deploy-${{ inputs.environment }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      VERSION: ${{ inputs.version }}
+      APP_PORT: ${{ vars.APP_PORT }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy, test, and go back if it fails
+        run: deploy/deploy.sh "$ENVIRONMENT" "$VERSION"
+      - name: Show what is running
+        shell: bash
+        run: |
+          {
+            echo "### $VERSION in $ENVIRONMENT"
+            echo '```'
+            docker ps --filter "name=hospital-$ENVIRONMENT" --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
+            curl -sS "http://127.0.0.1:$APP_PORT/health"
+            echo
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

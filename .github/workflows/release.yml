@@ -7,10 +7,6 @@ on:
 permissions:
   contents: read
 
-# Releases run one at a time, so two of them never compete for `latest`.
-concurrency:
-  group: release
-
 env:
   IMAGE: ghcr.io/bienvee3/hospitalmanagement
 
@@ -52,10 +48,8 @@ jobs:
     needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # `production` waits for a reviewer and accepts only v* tags. Nothing is deployed yet.
-    environment:
-      name: ${{ needs.check.outputs.channel == 'release' && 'production' || 'test' }}
-      deployment: false
+    concurrency: # one at a time, so two releases never compete for `latest`
+      group: release
     permissions:
       contents: write # creates the GitHub Release
       packages: write # adds names to the image
@@ -92,3 +86,13 @@ jobs:
           fi
           if [ -n "$PREVIOUS" ]; then options+=(--notes-start-tag "$PREVIOUS"); fi
           gh release create "$GITHUB_REF_NAME" "${options[@]}"
+
+  # `production` accepts only v* tags and waits here until the owner approves.
+  deploy:
+    name: ${{ needs.check.outputs.channel == 'release' && 'Production' || 'Test environment' }}
+    needs: [check, publish]
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: ${{ needs.check.outputs.channel == 'release' && 'production' || 'test' }}
+      version: ${{ needs.check.outputs.version }}
+    secrets: inherit
