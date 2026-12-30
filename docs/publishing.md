@@ -23,8 +23,9 @@ git push origin v0.3.0      # then approve its deployment in GitHub Actions
 
 [`release.yml`](../.github/workflows/release.yml) checks the tag, finds the image that CI
 tested for that commit, adds the new names to it, creates the GitHub Release, and
-[deploys it](pipeline.md). It contains no `docker build`: a second build would be a different image that no test has
-seen. The rules for tags are in [Versioning](versioning.md).
+[deploys it](pipeline.md). It contains no `docker build`: a second build would be a
+different image that no test has seen. The rules for tags are in
+[Versioning](versioning.md).
 
 ## Using each channel
 

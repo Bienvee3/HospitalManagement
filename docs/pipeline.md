@@ -112,7 +112,8 @@ went back and the job is red. [Deployment](deployment.md) explains how it works.
 | Secret missing in the environment | Deployment, in its first line | – | The running version is not touched | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52827504279) |
 | Two pushes to one pull request | None: the first run is cancelled | Its remaining jobs | The second run | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52779756863) |
 
-A skipped required job does not count as passed, so the merge stays blocked.
+The merge stays blocked because **every** job is a required check. GitHub accepts a skipped
+check as if it had passed, so requiring only the last job would let a failed test through.
 
 ## What broke, and why
 
