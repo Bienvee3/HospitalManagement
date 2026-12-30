@@ -37,3 +37,21 @@ class DoctorForm:
 
     def submit(self) -> None:
         self.page.get_by_role("button", name="Register doctor").click()
+
+
+class PatientForm:
+    def __init__(self, page: Page):
+        self.page = page
+
+    def open(self) -> None:
+        self.page.get_by_role("navigation").get_by_role("link", name="Patients").click()
+        self.page.get_by_role("link", name="Register patient").click()
+
+    def fill(self, name: str, date_of_birth: str, phone: str, address: str) -> None:
+        self.page.get_by_label("Full name").fill(name)
+        self.page.get_by_label("Date of birth").fill(date_of_birth)
+        self.page.get_by_label("Phone").fill(phone)
+        self.page.get_by_label("Address", exact=True).fill(address)
+
+    def submit(self) -> None:
+        self.page.get_by_role("button", name="Register patient").click()

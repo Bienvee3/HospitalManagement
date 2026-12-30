@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import date, datetime, time
 from enum import StrEnum
 
 from sqlalchemy import (
@@ -88,3 +88,16 @@ class AvailabilityWindow(Base):
     weekday: Mapped[int] = mapped_column(SmallInteger, primary_key=True)  # Monday is 0
     starts_at: Mapped[time]
     ends_at: Mapped[time]
+
+
+class Patient(Base):
+    __tablename__ = "patients"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(100))
+    date_of_birth: Mapped[date]
+    # Optional: a newborn or a foreign visitor may not have one.
+    national_id: Mapped[str | None] = mapped_column(String(20), unique=True)
+    phone: Mapped[str] = mapped_column(String(16))
+    email: Mapped[str | None] = mapped_column(String(254))
+    address: Mapped[str] = mapped_column(String(200))

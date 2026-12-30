@@ -18,10 +18,8 @@ def remove_phone_separators(value: str) -> str:
     return re.sub(r"[\s()/.-]", "", value)
 
 
-Name = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, max_length=100, pattern=r"^[^\x00-\x1f\x7f]+$"),
-]
+OneLine = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[^\x00-\x1f\x7f]+$")]
+Name = Annotated[OneLine, StringConstraints(max_length=100)]
 Phone = Annotated[
     str,
     BeforeValidator(remove_phone_separators),
