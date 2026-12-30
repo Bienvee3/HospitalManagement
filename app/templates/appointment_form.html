@@ -1,0 +1,40 @@
+{% extends "staff.html" %}
+{% import "fields.html" as fields %}
+{% block title %}Book appointment{% endblock %}
+{% block content %}
+{% if not doctor %}
+<form class="card" method="get" action="/appointments/new">
+  <h1>Book appointment</h1>
+  {% if doctors %}
+  {{ fields.choice("doctor_id", "Doctor", doctors, form, errors) }}
+  {{ fields.field("day", "Date", form, errors, type="date", min=today, max=last_day) }}
+  <button>Show free times</button>
+  {% else %}
+  <p>No doctors are registered yet. An administrator must register one first.</p>
+  {% endif %}
+</form>
+{% else %}
+<form class="card" method="post" action="/appointments">
+  <h1>Book appointment</h1>
+  <p><strong>{{ doctor.full_name }}</strong>, {{ doctor.specialisation }}<br>{{ day | long_date }}<br>
+    <a href="/appointments/new">Change doctor or date</a></p>
+  {% if not times %}
+  {% if errors %}<p class="error" role="alert">Nothing was saved. {{ errors.time or "Choose another date" }}.</p>{% endif %}
+  <p>No free times on this day. The doctor's weekly hours are:</p>
+  <ul>
+    {% for hours in doctor.availability %}<li>{{ weekdays[hours.weekday] }} {{ hours.starts_at.strftime("%H:%M") }}–{{ hours.ends_at.strftime("%H:%M") }}</li>{% endfor %}
+  </ul>
+  {% elif not patients %}
+  <p>No patients are registered yet. <a href="/patients/new">Register patient</a></p>
+  {% else %}
+  {{ fields.summary(errors) }}
+  <input type="hidden" name="doctor_id" value="{{ doctor.id }}">
+  <input type="hidden" name="day" value="{{ day }}">
+  {{ fields.choice("time", "Time", times, form, errors) }}
+  {{ fields.choice("patient_id", "Patient", patients, form, errors) }}
+  {{ fields.field("reason", "Reason", form, errors, maxlength=200) }}
+  <button>Book appointment</button>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

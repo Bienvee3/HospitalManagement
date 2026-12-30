@@ -55,3 +55,26 @@ class PatientForm:
 
     def submit(self) -> None:
         self.page.get_by_role("button", name="Register patient").click()
+
+
+class BookingForm:
+    def __init__(self, page: Page):
+        self.page = page
+        self.time = page.get_by_label("Time")
+
+    def open(self) -> None:
+        self.page.get_by_role("navigation").get_by_role("link", name="Appointments").click()
+        self.page.get_by_role("link", name="Book appointment").click()
+
+    def choose_day(self, doctor_id: str, day: str) -> None:
+        self.page.get_by_label("Doctor").select_option(doctor_id)
+        self.page.get_by_label("Date").fill(day)
+        self.page.get_by_role("button", name="Show free times").click()
+
+    def fill(self, time: str, patient_id: str, reason: str) -> None:
+        self.time.select_option(time)
+        self.page.get_by_label("Patient").select_option(patient_id)
+        self.page.get_by_label("Reason").fill(reason)
+
+    def submit(self) -> None:
+        self.page.get_by_role("button", name="Book appointment").click()

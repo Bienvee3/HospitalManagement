@@ -6,9 +6,11 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     MetaData,
     SmallInteger,
     String,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -17,6 +19,12 @@ class Role(StrEnum):
     RECEPTIONIST = "receptionist"
     DOCTOR = "doctor"
     ADMINISTRATOR = "administrator"
+
+
+class AppointmentStatus(StrEnum):
+    SCHEDULED = "Scheduled"
+    COMPLETED = "Completed"
+    CANCELLED = "Cancelled"
 
 
 class Base(DeclarativeBase):
@@ -101,3 +109,40 @@ class Patient(Base):
     phone: Mapped[str] = mapped_column(String(16))
     email: Mapped[str | None] = mapped_column(String(254))
     address: Mapped[str] = mapped_column(String(200))
+
+
+class Appointment(Base):
+    """One slot of a doctor's calendar. A cancelled appointment frees its slot."""
+
+    __tablename__ = "appointments"
+    __table_args__ = (
+        # The no-double-booking rule. It also holds when two people book at the same moment.
+        Index(
+            "uq_appointments_doctor_id_starts_at",
+            "doctor_id",
+            "starts_at",
+            unique=True,
+            postgresql_where=text("status <> 'Cancelled'"),
+        ),
+        # Slots start on the hour or half hour, so equal starts are the only possible clash.
+        CheckConstraint("mod(extract(epoch FROM starts_at), 1800) = 0", name="slot"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"))
+    doctor_id: Mapped[int] = mapped_column(ForeignKey("doctors.id"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(String(200))
+    status: Mapped[AppointmentStatus] = mapped_column(
+        Enum(
+            AppointmentStatus,
+            name="status",
+            native_enum=False,
+            create_constraint=True,
+            values_callable=lambda statuses: [status.value for status in statuses],
+        ),
+        default=AppointmentStatus.SCHEDULED,
+    )
+
+    patient: Mapped[Patient] = relationship()
+    doctor: Mapped[Doctor] = relationship()
