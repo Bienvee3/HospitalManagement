@@ -55,7 +55,7 @@ followed by `0.4.0-dev.1`, and later the same version would mean two different i
 | `POSTGRES_PASSWORD` | Secret | `test` and `production`, different values | The database of that environment |
 | `SEED_PASSWORD` | Secret, optional | `test` and `production` | Demonstration accounts |
 | `APP_PORT` | Variable | `test` 8081, `production` 8080 | Port of the application |
-| `DEPLOY_RUNNER` | Variable, optional | Repository | Computer that runs the deployment; without it, GitHub's |
+| `DEPLOY_RUNNER` | Variable | Repository | Computer that deploys: `["self-hosted","deploy"]`. Without it, one of GitHub's, where nothing stays running |
 | `GITHUB_TOKEN` | Created by GitHub for each run | – | Publishing the image and the release |
 
 `test` has no rules. `production` accepts only `v*` tags and waits for the owner.
@@ -126,9 +126,6 @@ check as if it had passed, so requiring only the last job would let a failed tes
 
 ## Limits
 
-- **The deployment does not stay.** On GitHub's computer it proves that this image starts
-  with the settings of the environment and answers; then the computer is deleted. The
-  running copies are deployed by hand until the self-hosted runner of Lab 11 takes over.
-- **On that computer every deployment is the first one**, so the return to an earlier version
-  is tested by [`test_deploy.sh`](../deploy/test_deploy.sh), not by the deployment itself.
+- **The computer must be on.** Deployments run on the
+  [project's own computer](self-hosted-runner.md). If it is off, they wait up to a day.
 - **The approval is a pause, not a second opinion:** the owner approves their own release.

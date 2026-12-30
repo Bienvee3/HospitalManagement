@@ -13,7 +13,9 @@ environment=${1:-}
 action=${2:-}
 project=${PROJECT:-hospital-$environment}
 settings=.env.$environment
-history=.deployments/$environment.log # time, action, version, image, result
+# Time, action, version, image, result. The runner keeps it outside its work folder, which
+# is emptied before every job.
+history=${DEPLOYMENTS_DIR:-.deployments}/$environment.log
 
 say() { echo "[$environment] $*"; }
 fail() {
@@ -151,7 +153,7 @@ for name in POSTGRES_PASSWORD APP_PORT; do
   [[ -n $(setting "$name") ]] || fail "$name is missing. Set it in the GitHub environment or in $settings"
 done
 url=http://127.0.0.1:$(setting APP_PORT)
-mkdir -p .deployments
+mkdir -p "$(dirname "$history")"
 
 case $action in
   rollback) rollback "${3:-}" ;;

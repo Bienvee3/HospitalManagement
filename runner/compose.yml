@@ -1,0 +1,29 @@
+# The computer that deploys. See docs/self-hosted-runner.md before starting it.
+name: hospital-runner
+
+services:
+  runner:
+    build: .
+    image: hospital-runner:local
+    init: true
+    restart: unless-stopped
+    # deploy.sh checks http://127.0.0.1, which must be this computer and not the container.
+    network_mode: host
+    # The Docker socket belongs to root. Access to it is access to the whole computer.
+    group_add: ["0"]
+    environment:
+      REPOSITORY_URL: https://github.com/Bienvee3/HospitalManagement
+      DEPLOYMENTS_DIR: /deployments
+      ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT: "" # the image turns on its debug log
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../.deployments:/deployments # the same history as a rollback by hand
+      - registration:/registration
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "2" }
+    cpus: 2
+    mem_limit: 2g
+
+volumes:
+  registration:
