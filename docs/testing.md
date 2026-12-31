@@ -7,7 +7,7 @@
 | Unit | `tests/unit` | 134 | One process, no database | Wrong limit or condition in a rule |
 | Integration | `tests/integration` | 83 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
 | End-to-end | `tests/e2e` | 3 | The built image, started with Compose | Wrong port, entry point, or missing file |
-| UI | `tests/ui` | 6 | The same container and a Chromium browser | Wrong label, message, or navigation |
+| [UI](ui-tests.md) | `tests/ui` | 13 | The same container, with Chromium and Firefox | Wrong label, message, or navigation |
 
 A check belongs to the cheapest level that can catch the mistake.
 
@@ -23,7 +23,7 @@ A check belongs to the cheapest level that can catch the mistake.
 - **Independent data:** every integration test creates its own username, so the
   order of the tests does not matter.
 - **Page objects:** `tests/ui/pages.py` is the only place that knows how to find the
-  elements of a form. Playwright waits by itself; no test sleeps.
+  elements of a page. Playwright waits by itself; no test sleeps.
 
 ## Running the tests
 
@@ -47,11 +47,12 @@ APP_PORT=8002 docker compose -p hm-test up -d --build --wait
 docker run --rm --network container:hm-test-app-1 --env-file .env \
   hospital-management:test pytest tests/e2e
 
-# UI tests: the same, after installing a browser in the temporary container
+# UI tests: the same, after installing the browsers in the temporary container
 docker run --rm --network container:hm-test-app-1 --env-file .env \
   hospital-management:test sh -c '
     apt-get update && apt-get install -y libatomic1 &&
-    playwright install --with-deps --only-shell chromium && pytest tests/ui'
+    playwright install --with-deps --only-shell chromium firefox &&
+    pytest tests/ui --browser chromium --browser firefox'
 docker compose -p hm-test down -v
 ```
 
@@ -64,7 +65,7 @@ push to `main`.
 | :--- | :--- | :--- |
 | Lint and unit tests | Ruff, unit tests, coverage gate, tests of the version script | At once |
 | Integration tests | PostgreSQL service container | Unit job passed |
-| Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP and in Chromium, checks the [deployment script](deployment.md#rehearsal), scans it for vulnerabilities | Integration job passed |
+| Image and end-to-end tests | Builds the image, starts it with Compose, tests it over HTTP and in [two browsers](ui-tests.md), checks the [deployment script](deployment.md#rehearsal), scans it for vulnerabilities | Integration job passed |
 
 A push to `main` then deploys the published image to `test`. The complete chain is in
 [Pipeline](pipeline.md).
@@ -136,11 +137,11 @@ story. US-01 to US-05 are implemented; the rest is the plan from the
 
 | Story | Unit | Integration | E2E and UI | Manual | State |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| US-01 Log in | Hashing, credentials, session limit, role check | Login and dashboard per role, 401, 403, logout, expiry, deactivation | Login journey over HTTP; form in Chromium | Error wording and empty fields | **Done** |
-| US-02 Register doctor | Required fields, formats, limits, working hours | Saved doctor, repeated email, 401, 403 | Correct the hours, then register, in Chromium | Form and specialisation picker | **Done** |
-| US-03 Register patient | Required fields, formats, limits, date of birth | Saved patient, repeated number, `/api/patients`, 401, 403 | Correct the phone, then register, in Chromium | Form and messages | **Done** |
-| US-04 Search patient | Empty and too long searches | Name, accents, word order, symbols, identifier, no result, long result, 401, 403 | Search without the accent, in Chromium | Empty state and response time | **Done** |
-| US-05 Schedule appointment | Conflict rule and its boundaries, working hours, clock change in March | Database constraint, 409, two bookings at the same moment, 401, 403 | Book, then clash, over HTTP; a slot taken meanwhile, in Chromium | Messages and empty states | **Done** |
+| US-01 Log in | Hashing, credentials, session limit, role check | Login and dashboard per role, 401, 403, logout, expiry, deactivation | Login journey over HTTP; form, menu of each role, in two browsers | Error wording and empty fields | **Done** |
+| US-02 Register doctor | Required fields, formats, limits, working hours | Saved doctor, repeated email, 401, 403 | Correct the hours, then register, in two browsers | Form and specialisation picker | **Done** |
+| US-03 Register patient | Required fields, formats, limits, date of birth | Saved patient, repeated number, `/api/patients`, 401, 403 | Correct the phone, then register, in two browsers | Form and messages | **Done** |
+| US-04 Search patient | Empty and too long searches | Name, accents, word order, symbols, identifier, no result, long result, 401, 403 | Search without the accent; no result, in two browsers | Empty state and response time | **Done** |
+| US-05 Schedule appointment | Conflict rule and its boundaries, working hours, clock change in March | Database constraint, 409, two bookings at the same moment, 401, 403 | Book, then clash, over HTTP; a slot taken meanwhile, a server error, and a second click, in two browsers | Messages and empty states | **Done** |
 | US-06 Record diagnosis | Required fields | Only the assigned doctor | Record a note | Entry screen | Planned |
 | US-07 Review history | – (the rule is a permission) | Own patients only, 403 | – | History screen | Planned |
 | US-08 Export CSV | Row format | Only own records, 403 | Download | Opens in Excel | Planned |

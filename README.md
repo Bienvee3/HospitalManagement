@@ -601,7 +601,7 @@ Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `adminis
 
 The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
 
-Lint and unit tests run with `docker build --target test .`. GitHub Actions runs them on every pull request, followed by integration tests and end-to-end tests against the built image; `main` accepts a merge only when all three jobs pass. Test levels, commands, and evidence are in [Testing and continuous integration](./docs/testing.md).
+Lint and unit tests run with `docker build --target test .`. GitHub Actions runs them on every pull request, followed by integration tests and end-to-end tests against the built image; `main` accepts a merge only when all three jobs pass. Test levels, commands, and evidence are in [Testing and continuous integration](./docs/testing.md); the browser tests have [their own page](./docs/ui-tests.md).
 
 Published versions are in [GitHub Releases](https://github.com/Bienvee3/HospitalManagement/releases) and at `ghcr.io/bienvee3/hospitalmanagement`. [Publishing](./docs/publishing.md) explains how to run one without building it. [Deployment](./docs/deployment.md) explains how to put one in the test or production environment.
 

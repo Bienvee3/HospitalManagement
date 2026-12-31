@@ -31,5 +31,85 @@ A new doctor who works every day and a new patient are prepared over HTTP.
 | :--- | :--- | :--- | :--- |
 | Book a free time *(smoke)* | Receptionist | Labels "Doctor", "Date", "Time", "Patient", and "Reason"; button "Book appointment"; the status message | The calendar opens with the confirmation and the new row |
 | Somebody takes the time first | The same; the other booking is sent over HTTP while the form is open | The option of that time | The page explains it, no longer offers the time, keeps the reason, and another time can be booked |
-| The connection fails while booking | The same; the test cuts the request | The filled fields | After going back, nothing has to be typed again, and one appointment is booked |
+| The server fails while booking | The same; the test answers 503 in its place | The filled fields | After going back, nothing has to be typed again, and one appointment is booked |
 | The server is slow and the user clicks twice | The same; the test holds the first answer | The status message | The page confirms the appointment, because it was booked |
+
+The plan changed once. The third scenario was going to cut the connection, but the browsers
+disagree about what comes next: Chromium replaces the form with its own error page, and
+Firefox stays on the form. A 503 answer looks the same in both.
+
+## Structure
+
+| File in `tests/ui` | Contents |
+| :--- | :--- |
+| `pages.py` | Page objects: the locators and actions of each page. What a test expects stays in the test |
+| `conftest.py` | Fixtures: one login per role, opened pages, prepared records |
+| `records.py` | Doctors, patients, and appointments created over HTTP, without clicking |
+| `test_*.py` | One file per story. US-02 and US-03 keep the test they already had |
+
+- **One login per role.** `@pytest.mark.signed_in_as("receptionist")` starts the browser with
+  a saved session. The first test that needs a role logs in through the form; the others
+  reuse that session. It stays in memory, so no file with a live session can be committed.
+- **Signed out by default.** The login test needs that, and it also logs out. With a shared
+  session, it would log out the other tests too.
+- **New data for every test.** Names contain a random part, so a test never depends on what
+  another one left behind.
+- **No sleeps.** `expect` repeats the check until it is true, for up to five seconds.
+
+## Controlling the network
+
+The application sends complete pages and has no JavaScript, so there are no background
+requests to replace. `page.route` catches the submitted form instead:
+
+- **Server error:** the test answers 503 and the request never reaches the application.
+- **Slow server:** the test lets the application book, keeps the answer, and clicks again.
+
+The empty state needs no mock: a search without result produces it.
+
+## Running them
+
+```bash
+APP_PORT=8002 docker compose -p hm-test up -d --build --wait
+docker build --target test -t hospital-management:test .
+docker run --rm --network container:hm-test-app-1 --env-file .env \
+  hospital-management:test sh -c '
+    apt-get update && apt-get install -y libatomic1 &&
+    playwright install --with-deps --only-shell chromium firefox &&
+    pytest tests/ui --browser chromium --browser firefox'
+docker compose -p hm-test down -v
+```
+
+`-m smoke` runs only the main path of each story. Never run them against `production`: they
+create records.
+
+## In the pipeline
+
+The image job runs them after starting the container and before publishing the image, so a
+failure stops the publication:
+
+1. **Smoke tests,** 3 in each browser. If the main paths are broken, the job ends here.
+2. **The other 10,** in each browser.
+
+They run on GitHub's computers, not on the [self-hosted runner](self-hosted-runner.md), which
+only deploys. The artifact `e2e-reports` holds `ui-smoke.html`, `ui.html`, and a screenshot
+and a trace of every failure. To replay a trace: `playwright show-trace trace.zip`.
+
+There are no automatic retries. A test that passes on the second attempt hides a problem.
+
+## The bug they found
+
+[Issue 170](https://github.com/Bienvee3/HospitalManagement/issues/170): a second click on a
+form sends it again and hides that it was saved.
+
+| | |
+| :--- | :--- |
+| **Steps** | Fill in the booking form and click "Book appointment" twice before the answer arrives. In Firefox, a normal double click is enough |
+| **Expected** | The calendar confirms the appointment |
+| **Actual** | "Nothing was saved" and "Another appointment already has this time", although the first click booked it |
+
+The same double click in Firefox registers a patient without an identification number twice.
+
+The lower levels had not shown it, because each request, on its own, gets the right answer. The test is
+marked as a strict expected failure, so the pipeline stays green and the report shows the
+known bug. The mark was checked against a copy of the application with a possible fix: both
+browsers then report that the test passes, and the job fails until the mark is removed.
