@@ -3,10 +3,12 @@
 import os
 import re
 
+import pytest
 from pages import LoginPage
 from playwright.sync_api import Page, expect
 
 
+@pytest.mark.smoke
 def test_a_failed_login_explains_itself_and_the_next_one_succeeds(page: Page):
     login = LoginPage(page)
     login.open()
@@ -26,3 +28,20 @@ def test_a_visitor_is_taken_from_a_protected_page_to_the_login_form(page: Page):
 
     assert response.status == 401
     expect(page).to_have_url(re.compile("/login$"))
+
+
+@pytest.mark.parametrize(
+    "menu",
+    [
+        pytest.param(menu, id=role, marks=pytest.mark.signed_in_as(role))
+        for role, menu in {
+            "receptionist": ["Dashboard", "Appointments", "Patients"],
+            "administrator": ["Dashboard", "Appointments", "Patients", "Doctors"],
+            "doctor": ["Dashboard"],
+        }.items()
+    ],
+)
+def test_each_role_sees_only_its_own_menu(page: Page, menu):
+    page.goto("/")
+
+    expect(page.get_by_role("navigation").get_by_role("link")).to_have_text(menu)
