@@ -1,4 +1,5 @@
 {% extends "staff.html" %}
+{% import "fields.html" as fields %}
 {% block title %}Patients{% endblock %}
 {% block content %}
 <h1>Patients</h1>
@@ -6,8 +7,13 @@
 <p class="success" role="status">{{ patient.full_name }} is registered.</p>
 {% endfor %}
 <p><a class="button" href="/patients/new">Register patient</a></p>
+<form class="filters" method="post" action="/patients/search">
+  {{ fields.field("search", "Name or identification number", form, errors, type="search", maxlength=100) }}
+  <button class="secondary">Search patients</button>
+</form>
+{% if term or errors %}<p><a href="/patients">Show the latest registrations</a></p>{% endif %}
 {% if patients %}
-<p>The latest registrations, newest first.</p>
+<p>{% if not term %}The latest registrations, newest first.{% elif patients | length == limit %}The first {{ limit }} patients for “{{ term }}”, by name. Add another word to narrow the search.{% else %}{{ patients | length }} {{ "patient" if patients | length == 1 else "patients" }} found for “{{ term }}”.{% endif %}</p>
 <div class="table">
   <table>
     <thead><tr><th>Name</th><th>Date of birth</th><th>Identification number</th><th>Contact</th><th>Address</th></tr></thead>
@@ -24,7 +30,9 @@
     </tbody>
   </table>
 </div>
-{% else %}
+{% elif term %}
+<p>No patients found for “{{ term }}”. Check the spelling, or search by identification number.</p>
+{% elif not errors %}
 <p>No patients are registered yet.</p>
 {% endif %}
 {% endblock %}

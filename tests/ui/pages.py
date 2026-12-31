@@ -57,6 +57,18 @@ class PatientForm:
         self.page.get_by_role("button", name="Register patient").click()
 
 
+class PatientList:
+    def __init__(self, page: Page):
+        self.page = page
+
+    def open(self) -> None:
+        self.page.get_by_role("navigation").get_by_role("link", name="Patients").click()
+
+    def search(self, term: str) -> None:
+        self.page.get_by_label("Name or identification number").fill(term)
+        self.page.get_by_role("button", name="Search patients").click()
+
+
 class BookingForm:
     def __init__(self, page: Page):
         self.page = page

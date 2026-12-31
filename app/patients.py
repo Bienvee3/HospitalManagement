@@ -1,4 +1,4 @@
-"""US-03: the rules for registering a patient."""
+"""US-03 and US-04: the rules for registering and finding a patient."""
 
 import re
 from collections.abc import Mapping
@@ -14,7 +14,7 @@ from pydantic import (
     StringConstraints,
     ValidationInfo,
 )
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -32,6 +32,8 @@ MESSAGES = {
     "address": "Enter the address, up to 200 characters",
 }
 DUPLICATE_NATIONAL_ID = "Another patient is already registered with this number"
+SEARCH_LIMIT = 50
+SEARCH_MESSAGES = {"search": "Enter a name or an identification number, up to 100 characters"}
 
 
 def hospital_date(now: datetime) -> date:
@@ -72,6 +74,10 @@ class PatientDetails(BaseModel):
     address: Annotated[OneLine, StringConstraints(max_length=200)]
 
 
+class PatientSearch(BaseModel):
+    search: Name
+
+
 class PatientRecord(BaseModel):
     """What the API returns."""
 
@@ -103,3 +109,22 @@ def register_patient(db: Session, details: PatientDetails) -> Patient:
 
 def latest_patients(db: Session, limit: int = 50) -> list[Patient]:
     return list(db.scalars(select(Patient).order_by(Patient.id.desc()).limit(limit)))
+
+
+def fold(text: ColumnElement[str] | str) -> ColumnElement[str]:
+    """Lower case and no accents, so that "maric" finds "Marić"."""
+    return func.lower(func.unaccent(text))
+
+
+def search_patients(db: Session, term: str) -> list[Patient]:
+    """Every word is somewhere in the name, or the whole term is the identification number."""
+    in_name = [func.strpos(fold(Patient.full_name), fold(word)) > 0 for word in term.split()]
+    is_number = Patient.national_id == remove_spaces(term).upper()
+    return list(
+        db.scalars(
+            select(Patient)
+            .where(or_(and_(*in_name), is_number))
+            .order_by(Patient.full_name, Patient.id)
+            .limit(SEARCH_LIMIT)
+        )
+    )

@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.forms import field_errors
-from app.patients import MESSAGES, hospital_date, read_details
+from app.patients import MESSAGES, PatientSearch, hospital_date, read_details
 
 TODAY = date(2027, 1, 11)
 FORM = {
@@ -89,3 +89,14 @@ def test_a_malformed_optional_email_is_rejected():
 def test_an_address_of_200_characters_fits_and_201_do_not():
     assert read_details(FORM | {"address": "a" * 200}, TODAY)
     assert list(errors_of(address="a" * 201)) == ["address"]
+
+
+def test_a_search_loses_the_spaces_around_it_and_may_have_100_characters():
+    assert PatientSearch(search="  Ivan Marić ").search == "Ivan Marić"
+    assert PatientSearch(search="a" * 100)
+
+
+@pytest.mark.parametrize("search", ["", "   ", "a" * 101, "Ivan\x00"])
+def test_an_empty_or_impossible_search_is_rejected(search):
+    with pytest.raises(ValidationError):
+        PatientSearch(search=search)
