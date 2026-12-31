@@ -23,6 +23,7 @@ from app.patients import (
     register_patient,
     search_patients,
 )
+from app.submissions import submission_key
 
 router = APIRouter()
 FrontDesk = Annotated[User, Depends(require_role(Role.RECEPTIONIST, Role.ADMINISTRATOR))]
@@ -108,7 +109,7 @@ def submit_patient(
     request: Request, user: FrontDesk, db: Db, now: Now, form: SubmittedForm
 ) -> Response:
     try:
-        patient = register_patient(db, read_details(form, hospital_date(now)))
+        patient = register_patient(db, read_details(form, hospital_date(now)), submission_key(form))
     except ValidationError as error:
         errors = field_errors(error, MESSAGES)
         return show_form(request, user, now, form, errors, status.HTTP_422_UNPROCESSABLE_CONTENT)

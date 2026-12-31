@@ -40,6 +40,12 @@ class Base(DeclarativeBase):
     )
 
 
+class Submitted:
+    """A record created with a form. The key stops the same form from creating another one."""
+
+    submission: Mapped[str | None] = mapped_column(String(64), unique=True)
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -69,7 +75,7 @@ class UserSession(Base):
     user: Mapped[User] = relationship()
 
 
-class Doctor(Base):
+class Doctor(Submitted, Base):
     __tablename__ = "doctors"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -98,7 +104,7 @@ class AvailabilityWindow(Base):
     ends_at: Mapped[time]
 
 
-class Patient(Base):
+class Patient(Submitted, Base):
     __tablename__ = "patients"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -111,7 +117,7 @@ class Patient(Base):
     address: Mapped[str] = mapped_column(String(200))
 
 
-class Appointment(Base):
+class Appointment(Submitted, Base):
     """One slot of a doctor's calendar. A cancelled appointment frees its slot."""
 
     __tablename__ = "appointments"

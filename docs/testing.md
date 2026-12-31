@@ -4,8 +4,8 @@
 
 | Level | Folder | Tests | What is real | What only this level finds here |
 | :--- | :--- | ---: | :--- | :--- |
-| Unit | `tests/unit` | 134 | One process, no database | Wrong limit or condition in a rule |
-| Integration | `tests/integration` | 83 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| Unit | `tests/unit` | 137 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 93 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
 | End-to-end | `tests/e2e` | 3 | The built image, started with Compose | Wrong port, entry point, or missing file |
 | [UI](ui-tests.md) | `tests/ui` | 13 | The same container, with Chromium and Firefox | Wrong label, message, or navigation |
 
@@ -92,7 +92,7 @@ These jobs run on GitHub's computers. Only deployments use the
 
 ## Coverage gate
 
-The unit job fails below **80%** line and branch coverage; the current value is 84%.
+The unit job fails below **80%** line and branch coverage; the current value is 85%.
 It measures the modules that hold rules. Routes, seeding, and migrations are excluded
 because they need PostgreSQL and are covered by the integration tests. The gate stops
 coverage from sliding down; it does not prove that results are checked, which is what
@@ -160,6 +160,8 @@ story. US-01 to US-05 are implemented; the rest is the plan from the
 | US-21 Audit log | – (the rule is a query) | Every change recorded, 403 | – | Readable entries | Planned |
 
 The health endpoint (NFR-07) has 3 unit, 3 integration, and 1 end-to-end test.
+Sending the same form twice ([issue 170](ui-tests.md#the-bug-they-found)) has 3 unit, 10
+integration, and 1 UI test.
 
 ## Manual test: login (T-01.7)
 

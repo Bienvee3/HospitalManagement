@@ -109,7 +109,12 @@ form sends it again and hides that it was saved.
 
 The same double click in Firefox registers a patient without an identification number twice.
 
-The lower levels had not shown it, because each request, on its own, gets the right answer. The test is
-marked as a strict expected failure, so the pipeline stays green and the report shows the
-known bug. The mark was checked against a copy of the application with a possible fix: both
-browsers then report that the test passes, and the job fails until the mark is removed.
+The lower levels had not shown it, because each request, on its own, gets the right answer.
+While the bug was open, its test was a strict expected failure: the pipeline stayed green,
+and the test would have failed as soon as the bug was fixed with the mark still there.
+
+**The fix:** every opened form carries a random `form_id`. The application stores a key made
+from it and the submitted values with the new record, and the database accepts each key once.
+If the same form arrives again, the application confirms the record it already saved. A
+corrected form has other values, so it has another key and is saved normally. The rule is in
+`app/submissions.py` and covers doctors, patients, and appointments.

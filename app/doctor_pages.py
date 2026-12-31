@@ -20,6 +20,7 @@ from app.doctors import (
 from app.forms import AlreadyRegistered, Errors, SubmittedForm, field_errors
 from app.models import Doctor, Role, User
 from app.pages import templates
+from app.submissions import submission_key
 
 router = APIRouter(include_in_schema=False)
 Administrator = Annotated[User, Depends(require_role(Role.ADMINISTRATOR))]
@@ -70,7 +71,7 @@ def doctor_form(request: Request, user: Administrator) -> Response:
 @router.post("/doctors")
 def submit_doctor(request: Request, user: Administrator, db: Db, form: SubmittedForm) -> Response:
     try:
-        doctor = register_doctor(db, read_details(form))
+        doctor = register_doctor(db, read_details(form), submission_key(form))
     except ValidationError as error:
         errors = field_errors(error, MESSAGES)
         return show_form(request, user, form, errors, status.HTTP_422_UNPROCESSABLE_CONTENT)

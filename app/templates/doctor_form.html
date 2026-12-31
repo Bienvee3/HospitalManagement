@@ -5,6 +5,7 @@
 <form class="card" method="post" action="/doctors">
   <h1>Register doctor</h1>
   {{ fields.summary(errors) }}
+  {{ fields.form_id() }}
   {{ fields.field("full_name", "Full name", form, errors, maxlength=100) }}
   <div class="field">
     <label for="specialisation">Specialisation</label>

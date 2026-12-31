@@ -27,6 +27,11 @@
 </div>
 {% endmacro %}
 
+{# Belongs in every form that creates a record: sent twice, it still creates one. #}
+{% macro form_id() %}
+<input type="hidden" name="form_id" value="{{ new_form_id() }}">
+{% endmacro %}
+
 {% macro summary(errors) %}
 {% if errors %}<p class="error" role="alert">Nothing was saved. Correct the fields marked below.</p>{% endif %}
 {% endmacro %}
