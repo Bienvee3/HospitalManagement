@@ -1,0 +1,39 @@
+groups:
+  - name: hospital
+    rules:
+      - alert: ApplicationDown
+        expr: up{job="hospital", environment!="local"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.environment }} does not answer"
+          action: "deploy/deploy.sh {{ $labels.environment }} status. After a deployment, roll back."
+
+      - alert: DatabaseDown
+        expr: hospital_database_up{environment!="local"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "The application in {{ $labels.environment }} cannot reach its database"
+          action: "docker logs hospital-{{ $labels.environment }}-db-1"
+
+      # The ten requests of the smoke test do not see a fault in one of every hundred.
+      - alert: ManyErrors
+        expr: |
+          sum by (environment) (rate(http_requests_total{environment!="local", status=~"5.."}[5m]))
+            / sum by (environment) (rate(http_requests_total{environment!="local"}[5m])) > 0.01
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the requests to {{ $labels.environment }} fail"
+          action: "Find the route on the dashboard and the error in the application log."
+
+      - alert: SlowAnswers
+        expr: |
+          histogram_quantile(0.95, sum by (environment, le)
+            (rate(http_request_duration_seconds_bucket{environment!="local"}[5m]))) > 2
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "5% of the requests to {{ $labels.environment }} take over 2 seconds (NFR-01)"
+          action: "Find the slow route on the dashboard."

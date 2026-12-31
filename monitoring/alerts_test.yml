@@ -1,0 +1,82 @@
+# promtool test rules alerts_test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+
+tests:
+  - name: an environment that stops is reported after a minute, and local never
+    interval: 15s
+    input_series:
+      - series: up{job="hospital", environment="production"}
+        values: 1x4 0x20
+      - series: up{job="hospital", environment="local"}
+        values: 0x24
+    alert_rule_test:
+      - eval_time: 1m45s # 30 seconds down, as in a deployment
+        alertname: ApplicationDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ApplicationDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: hospital, environment: production }
+            exp_annotations:
+              summary: production does not answer
+              action: deploy/deploy.sh production status. After a deployment, roll back.
+
+  - name: the application works but its database does not
+    interval: 15s
+    input_series:
+      - series: hospital_database_up{environment="test"}
+        values: 1x4 0x20
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: DatabaseDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: DatabaseDown
+        exp_alerts:
+          - exp_labels: { severity: critical, environment: test }
+            exp_annotations:
+              summary: The application in test cannot reach its database
+              action: docker logs hospital-test-db-1
+
+  - name: two errors in every hundred requests are too many, and refusals are not errors
+    interval: 15s
+    input_series:
+      - series: http_requests_total{environment="production", route="/patients", status="200"}
+        values: 0+98x60
+      - series: http_requests_total{environment="production", route="/patients", status="500"}
+        values: 0+2x60
+      - series: http_requests_total{environment="test", route="/login", status="200"}
+        values: 0+50x60
+      - series: http_requests_total{environment="test", route="/login", status="401"}
+        values: 0+50x60
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ManyErrors
+        exp_alerts:
+          - exp_labels: { severity: critical, environment: production }
+            exp_annotations:
+              summary: 2% of the requests to production fail
+              action: Find the route on the dashboard and the error in the application log.
+
+  - name: one slow request in ten breaks NFR-01
+    interval: 15s
+    input_series:
+      - series: http_request_duration_seconds_bucket{environment="production", le="2.0"}
+        values: 0+90x60
+      - series: http_request_duration_seconds_bucket{environment="production", le="5.0"}
+        values: 0+100x60
+      - series: http_request_duration_seconds_bucket{environment="production", le="+Inf"}
+        values: 0+100x60
+      - series: http_request_duration_seconds_bucket{environment="test", le="2.0"}
+        values: 0+100x60
+      - series: http_request_duration_seconds_bucket{environment="test", le="+Inf"}
+        values: 0+100x60
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: SlowAnswers
+        exp_alerts:
+          - exp_labels: { severity: warning, environment: production }
+            exp_annotations:
+              summary: 5% of the requests to production take over 2 seconds (NFR-01)
+              action: Find the slow route on the dashboard.

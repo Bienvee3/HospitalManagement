@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [alerts.yml]
+
+scrape_configs:
+  - job_name: hospital
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+        labels: { environment: production }
+      - targets: ["host.docker.internal:8081"]
+        labels: { environment: test }
+      # `docker compose up` on this computer. It is often stopped, so it raises no alert.
+      - targets: ["host.docker.internal:8000"]
+        labels: { environment: local }
