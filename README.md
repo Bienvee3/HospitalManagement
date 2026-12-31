@@ -25,7 +25,7 @@ The system implements functional capabilities organized across six core domain g
 #### Group 1: Patients
 
 - **FR-01 (Patient Registration):** The system shall allow receptionists and administrators to register new patients with mandatory attributes: full name, date of birth, contact details, and address. The national identification number is optional, because a newborn or a foreign visitor may not have one, but it cannot be repeated.
-- **FR-02 (Patient Search & Profile):** The system shall allow receptionists and administrators to search for patients by full name or national identification number and display their demographic details.
+- **FR-02 (Patient Search & Profile):** The system shall allow receptionists and administrators to search for patients by full name or national identification number and display their demographic details. Part of a name is enough, and case, accents, and word order do not matter; an identification number must be complete.
 - **FR-03 (Patient Record Modification):** The system shall allow receptionists and administrators to update existing patient demographic and contact information.
 - **FR-04 (Patient Deactivation):** The system shall allow receptionists and administrators to deactivate a patient record while preserving all past appointments and medical history (soft deactivation; records are never purged).
 
