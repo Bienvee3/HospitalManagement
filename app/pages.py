@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Annotated
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
@@ -23,6 +24,9 @@ from app.models import Role, User
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(Path(__file__).parent / "templates")
+
+# Tells one opened form from another. See app/submissions.py.
+templates.env.globals["new_form_id"] = lambda: uuid4().hex
 
 # The pages each role may open. The pages themselves enforce it with require_role.
 templates.env.globals["TOOLS"] = {

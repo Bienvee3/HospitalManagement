@@ -15,11 +15,11 @@ from pydantic import (
     ValidationInfo,
 )
 from sqlalchemy import ColumnElement, and_, func, or_, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.forms import AlreadyRegistered, Email, Name, OneLine, Phone
 from app.models import Patient
+from app.submissions import save_once
 
 HOSPITAL_TIMEZONE = ZoneInfo("Europe/Zagreb")
 MAX_AGE = 130  # catches a mistyped year
@@ -96,15 +96,8 @@ def read_details(form: Mapping[str, str], today: date) -> PatientDetails:
     return PatientDetails.model_validate(form, context={"today": today})
 
 
-def register_patient(db: Session, details: PatientDetails) -> Patient:
-    patient = Patient(**details.model_dump())
-    db.add(patient)
-    try:
-        db.commit()
-    except IntegrityError as error:
-        db.rollback()
-        raise AlreadyRegistered from error
-    return patient
+def register_patient(db: Session, details: PatientDetails, key: str | None = None) -> Patient:
+    return save_once(db, Patient(**details.model_dump()), key, AlreadyRegistered)
 
 
 def latest_patients(db: Session, limit: int = 50) -> list[Patient]:

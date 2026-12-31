@@ -16,13 +16,13 @@ from pydantic import (
     ValidationInfo,
 )
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.doctors import parse_time
 from app.forms import OneLine
 from app.models import Appointment, AppointmentStatus, AvailabilityWindow, Doctor, Patient
 from app.patients import HOSPITAL_TIMEZONE, empty_to_none, parse_date
+from app.submissions import save_once
 
 SLOT = timedelta(minutes=30)
 MAX_DAYS_AHEAD = 365  # catches a mistyped year
@@ -141,7 +141,9 @@ def taken_slots(db: Session, doctor_id: int, day: date) -> set[datetime]:
     )
 
 
-def book(db: Session, details: BookingDetails, now: datetime) -> Appointment:
+def book(
+    db: Session, details: BookingDetails, now: datetime, key: str | None = None
+) -> Appointment:
     doctor = db.get(Doctor, details.doctor_id)
     if doctor is None:
         raise NotBookable("doctor_id")
@@ -156,15 +158,9 @@ def book(db: Session, details: BookingDetails, now: datetime) -> Appointment:
         starts_at=starts_at,
         reason=details.reason,
     )
-    db.add(appointment)
     # The database decides who gets the slot: checking first would leave a gap between the
     # check and the insert, in which another person can book it.
-    try:
-        db.commit()
-    except IntegrityError as error:
-        db.rollback()
-        raise SlotTaken from error
-    return appointment
+    return save_once(db, appointment, key, SlotTaken)
 
 
 def list_appointments(

@@ -67,8 +67,6 @@ def test_after_a_server_error_the_form_is_still_filled_and_books_once(
     expect(page.get_by_role("row", name=patient.name)).to_have_count(1)
 
 
-# Strict: when the bug is fixed, this test fails until the mark is removed.
-@pytest.mark.xfail(raises=AssertionError, strict=True, reason="issue 170: it is sent twice")
 def test_a_second_click_on_a_slow_server_still_confirms_the_appointment(
     page: Page, patient, filled_form
 ):
@@ -83,4 +81,5 @@ def test_a_second_click_on_a_slow_server_still_confirms_the_appointment(
     page.route(BOOKINGS, click_again_before_the_answer, times=1)
     page.mouse.click(*button)
 
-    expect(page.get_by_role("status")).to_contain_text(f"{patient.name} is booked with")
+    expect(filled_form.confirmation).to_contain_text(f"{patient.name} is booked with")
+    expect(page.get_by_role("row", name=patient.name)).to_have_count(1)

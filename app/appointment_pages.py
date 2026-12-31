@@ -31,6 +31,7 @@ from app.models import Doctor, Patient, User
 from app.pages import templates
 from app.patient_pages import FrontDesk
 from app.patients import hospital_date
+from app.submissions import submission_key
 
 router = APIRouter(include_in_schema=False)
 
@@ -151,7 +152,7 @@ def submit_appointment(
     request: Request, user: FrontDesk, db: Db, now: Now, form: SubmittedForm
 ) -> Response:
     try:
-        appointment = book(db, read_booking(form, hospital_date(now)), now)
+        appointment = book(db, read_booking(form, hospital_date(now)), now, submission_key(form))
     except ValidationError as error:
         errors = field_errors(error, MESSAGES)
         status_code = status.HTTP_422_UNPROCESSABLE_CONTENT

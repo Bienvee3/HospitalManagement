@@ -6,11 +6,11 @@ from datetime import datetime, time
 from typing import Annotated, Self
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, model_validator
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.forms import AlreadyRegistered, Email, Name, Phone
 from app.models import AvailabilityWindow, Doctor
+from app.submissions import save_once
 
 WEEKDAYS = tuple(calendar.day_name)  # Monday is 0, as in datetime.weekday()
 SPECIALISATIONS = (
@@ -81,7 +81,7 @@ def read_details(form: Mapping[str, str]) -> DoctorDetails:
     return DoctorDetails.model_validate({**form, "availability": availability})
 
 
-def register_doctor(db: Session, details: DoctorDetails) -> Doctor:
+def register_doctor(db: Session, details: DoctorDetails, key: str | None = None) -> Doctor:
     doctor = Doctor(
         **details.model_dump(exclude={"availability"}),
         availability=[
@@ -89,10 +89,4 @@ def register_doctor(db: Session, details: DoctorDetails) -> Doctor:
             for weekday, hours in details.availability.items()
         ],
     )
-    db.add(doctor)
-    try:
-        db.commit()
-    except IntegrityError as error:
-        db.rollback()
-        raise AlreadyRegistered from error
-    return doctor
+    return save_once(db, doctor, key, AlreadyRegistered)

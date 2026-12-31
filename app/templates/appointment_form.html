@@ -28,6 +28,7 @@
   <p>No patients are registered yet. <a href="/patients/new">Register patient</a></p>
   {% else %}
   {{ fields.summary(errors) }}
+  {{ fields.form_id() }}
   <input type="hidden" name="doctor_id" value="{{ doctor.id }}">
   <input type="hidden" name="day" value="{{ day }}">
   {{ fields.choice("time", "Time", times, form, errors) }}
