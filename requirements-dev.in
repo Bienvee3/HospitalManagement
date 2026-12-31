@@ -2,5 +2,6 @@
 httpx2
 pytest
 pytest-cov
+pytest-html
 pytest-playwright
 ruff

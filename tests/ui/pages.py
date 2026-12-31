@@ -1,9 +1,14 @@
+"""The only place that knows how to find the elements of each page."""
+
 from playwright.sync_api import Page
 
 
-class LoginPage:
-    """The only place that knows how to find the elements of the login form."""
+def open_from_menu(page: Page, name: str) -> None:
+    page.goto("/")
+    page.get_by_role("navigation").get_by_role("link", name=name).click()
 
+
+class LoginPage:
     def __init__(self, page: Page):
         self.page = page
         self.error = page.get_by_role("alert")
@@ -22,7 +27,7 @@ class DoctorForm:
         self.page = page
 
     def open(self) -> None:
-        self.page.get_by_role("navigation").get_by_role("link", name="Doctors").click()
+        open_from_menu(self.page, "Doctors")
         self.page.get_by_role("link", name="Register doctor").click()
 
     def fill(self, name: str, specialisation: str, phone: str, email: str) -> None:
@@ -44,7 +49,7 @@ class PatientForm:
         self.page = page
 
     def open(self) -> None:
-        self.page.get_by_role("navigation").get_by_role("link", name="Patients").click()
+        open_from_menu(self.page, "Patients")
         self.page.get_by_role("link", name="Register patient").click()
 
     def fill(self, name: str, date_of_birth: str, phone: str, address: str) -> None:
@@ -60,22 +65,30 @@ class PatientForm:
 class PatientList:
     def __init__(self, page: Page):
         self.page = page
+        self.table = page.get_by_role("table")
 
     def open(self) -> None:
-        self.page.get_by_role("navigation").get_by_role("link", name="Patients").click()
+        open_from_menu(self.page, "Patients")
 
     def search(self, term: str) -> None:
         self.page.get_by_label("Name or identification number").fill(term)
         self.page.get_by_role("button", name="Search patients").click()
+
+    def row(self, name: str):
+        return self.page.get_by_role("row", name=name)
 
 
 class BookingForm:
     def __init__(self, page: Page):
         self.page = page
         self.time = page.get_by_label("Time")
+        self.patient = page.get_by_label("Patient")
+        self.reason = page.get_by_label("Reason")
+        self.button = page.get_by_role("button", name="Book appointment")
+        self.confirmation = page.get_by_role("status")
 
     def open(self) -> None:
-        self.page.get_by_role("navigation").get_by_role("link", name="Appointments").click()
+        open_from_menu(self.page, "Appointments")
         self.page.get_by_role("link", name="Book appointment").click()
 
     def choose_day(self, doctor_id: str, day: str) -> None:
@@ -85,8 +98,8 @@ class BookingForm:
 
     def fill(self, time: str, patient_id: str, reason: str) -> None:
         self.time.select_option(time)
-        self.page.get_by_label("Patient").select_option(patient_id)
-        self.page.get_by_label("Reason").fill(reason)
+        self.patient.select_option(patient_id)
+        self.reason.fill(reason)
 
     def submit(self) -> None:
-        self.page.get_by_role("button", name="Book appointment").click()
+        self.button.click()

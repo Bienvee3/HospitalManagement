@@ -2,13 +2,14 @@
 
 from uuid import uuid4
 
+import pytest
 from pages import DoctorForm
 from playwright.sync_api import Page, expect
 
 
-def test_an_administrator_corrects_the_hours_and_registers_a_doctor(page: Page, log_in):
+@pytest.mark.signed_in_as("administrator")
+def test_an_administrator_corrects_the_hours_and_registers_a_doctor(page: Page):
     name = f"Doctor {uuid4().hex}"  # the database keeps the doctors of earlier runs
-    log_in("administrator")
     form = DoctorForm(page)
     form.open()
 

@@ -1,29 +1,27 @@
 """US-04 in a real browser, against the running container."""
 
-from uuid import uuid4
+import re
 
-from pages import PatientList
+import pytest
 from playwright.sync_api import Page, expect
 
+pytestmark = pytest.mark.signed_in_as("receptionist")
 
-def test_a_receptionist_finds_a_patient_and_the_name_stays_out_of_the_address(
-    page: Page, log_in, administrator
+
+@pytest.mark.smoke
+def test_a_surname_without_its_accent_finds_the_patient_and_stays_out_of_the_address(
+    page: Page, records, patient_list
 ):
-    surname = f"Marić{uuid4().hex}"
-    patient = {
-        "full_name": f"Ivan {surname}",
-        "date_of_birth": "1990-02-28",
-        "phone": "+385912345678",
-        "address": "Ilica 1, 10000 Zagreb",
-    }
-    administrator.post("/patients", form=patient)
-    log_in("receptionist")
-    patients = PatientList(page)
-    patients.open()
+    patient = records.patient("Ivan Marić")
 
-    patients.search(f"{surname} nobody")
-    expect(page.get_by_text("No patients found")).to_be_visible()
+    patient_list.search(patient.name.replace("ć", "c").upper())
 
-    patients.search(surname.replace("ć", "c").upper())
-    expect(page.get_by_role("row", name=surname)).to_contain_text("1990-02-28")
-    expect(page).to_have_url("/patients/search")
+    expect(patient_list.row(patient.name)).to_contain_text("1990-02-28")
+    expect(page).to_have_url(re.compile("/patients/search$"))
+
+
+def test_a_search_without_result_shows_the_empty_state(page: Page, patient_list):
+    patient_list.search("Nobody has this name")
+
+    expect(page.get_by_text("No patients found for “Nobody has this name”")).to_be_visible()
+    expect(patient_list.table).to_have_count(0)
