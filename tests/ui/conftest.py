@@ -17,3 +17,13 @@ def log_in(page):
         login.log_in(username, os.environ["SEED_PASSWORD"])
 
     return submit
+
+
+@pytest.fixture
+def administrator(playwright, base_url):
+    """Prepares records over HTTP, as another person at another computer."""
+    context = playwright.request.new_context(base_url=base_url)
+    password = os.environ["SEED_PASSWORD"]
+    context.post("/login", form={"username": "administrator", "password": password})
+    yield context
+    context.dispose()

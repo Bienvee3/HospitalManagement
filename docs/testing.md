@@ -4,10 +4,10 @@
 
 | Level | Folder | Tests | What is real | What only this level finds here |
 | :--- | :--- | ---: | :--- | :--- |
-| Unit | `tests/unit` | 129 | One process, no database | Wrong limit or condition in a rule |
-| Integration | `tests/integration` | 62 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| Unit | `tests/unit` | 134 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 83 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
 | End-to-end | `tests/e2e` | 3 | The built image, started with Compose | Wrong port, entry point, or missing file |
-| UI | `tests/ui` | 5 | The same container and a Chromium browser | Wrong label, message, or navigation |
+| UI | `tests/ui` | 6 | The same container and a Chromium browser | Wrong label, message, or navigation |
 
 A check belongs to the cheapest level that can catch the mistake.
 
@@ -91,7 +91,7 @@ These jobs run on GitHub's computers. Only deployments use the
 
 ## Coverage gate
 
-The unit job fails below **80%** line and branch coverage; the current value is 90%.
+The unit job fails below **80%** line and branch coverage; the current value is 84%.
 It measures the modules that hold rules. Routes, seeding, and migrations are excluded
 because they need PostgreSQL and are covered by the integration tests. The gate stops
 coverage from sliding down; it does not prove that results are checked, which is what
@@ -109,6 +109,8 @@ the experiments below do.
 | Uvicorn listens on port 8001 inside the image | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52339372255) |
 | Conflict rule removed from the list of free times | **Failed** | – | – | Local run |
 | Unique index on doctor and time removed | Passed | **Failed** | – | Local run |
+| Patient search without `unaccent` | Passed | **Failed** | – | Local run |
+| Patient search with `LIKE` and no escaping, so `%` matches anything | Passed | **Failed** | – | Local run |
 | Phone field renamed in the patient form but not in the rules | Passed | **Failed** | **Failed** | Local run |
 | Login error message reworded | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52342698155) |
 
@@ -129,7 +131,7 @@ What the experiments show:
 ## User stories and their tests
 
 A dash means that no test of that kind is planned: the levels below already cover the
-story. US-01, US-02, US-03, and US-05 are implemented; the rest is the plan from the
+story. US-01 to US-05 are implemented; the rest is the plan from the
 [README](../README.md#62-task-decomposition-for-top-stories).
 
 | Story | Unit | Integration | E2E and UI | Manual | State |
@@ -137,7 +139,7 @@ story. US-01, US-02, US-03, and US-05 are implemented; the rest is the plan from
 | US-01 Log in | Hashing, credentials, session limit, role check | Login and dashboard per role, 401, 403, logout, expiry, deactivation | Login journey over HTTP; form in Chromium | Error wording and empty fields | **Done** |
 | US-02 Register doctor | Required fields, formats, limits, working hours | Saved doctor, repeated email, 401, 403 | Correct the hours, then register, in Chromium | Form and specialisation picker | **Done** |
 | US-03 Register patient | Required fields, formats, limits, date of birth | Saved patient, repeated number, `/api/patients`, 401, 403 | Correct the phone, then register, in Chromium | Form and messages | **Done** |
-| US-04 Search patient | – (the rule is a query) | Name, identifier, no result | – | Empty state | Planned |
+| US-04 Search patient | Empty and too long searches | Name, accents, word order, symbols, identifier, no result, long result, 401, 403 | Search without the accent, in Chromium | Empty state and response time | **Done** |
 | US-05 Schedule appointment | Conflict rule and its boundaries, working hours, clock change in March | Database constraint, 409, two bookings at the same moment, 401, 403 | Book, then clash, over HTTP; a slot taken meanwhile, in Chromium | Messages and empty states | **Done** |
 | US-06 Record diagnosis | Required fields | Only the assigned doctor | Record a note | Entry screen | Planned |
 | US-07 Review history | – (the rule is a permission) | Own patients only, 403 | – | History screen | Planned |
@@ -195,6 +197,27 @@ Run on 30 December 2026 in the same way as the previous one.
 | Register the same identification number again | "Another patient is already registered with this number"; nothing is saved | Pass |
 | Empty the number and submit | The patient is registered without a number | Pass |
 | Repeat at 375 pixels | No horizontal scrolling of the page; the table scrolls inside its box | Pass |
+
+## Manual test: patient search (T-04.4)
+
+Run on 31 December 2026 in the same way as the previous ones.
+
+| Step | Expected | Result |
+| :--- | :--- | :--- |
+| Submit the empty search | The browser marks the field as required; nothing is sent | Pass |
+| Search three spaces | "Enter a name or an identification number, up to 100 characters" | Pass |
+| Search `maric ivan` | Both patients called Ivan Marić, told apart by their date of birth, and Ivana Marić Horvat | Pass |
+| Search `hr-24680` | Željko Đurić, whose number is HR-24680 | Pass |
+| Search `Ivan Marinov` | "No patients found" with the searched name and what to try next | Pass |
+| Read the application log afterwards | `POST /patients/search`, without the name or the number | Pass |
+| Repeat at 375 pixels | No horizontal scrolling of the page; the table scrolls inside its box | Pass |
+
+**Response time** with 20,000 patients, on the development computer. NFR-01 allows 2 seconds:
+
+| Simultaneous users | Searches | Median | 95% finished within |
+| ---: | ---: | ---: | ---: |
+| 1 | 15 | 26 ms | 29 ms |
+| 20 | 300 | 176 ms | 233 ms |
 
 ## Manual test: booking an appointment (T-05.7)
 

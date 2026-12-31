@@ -1,22 +1,10 @@
 """US-05 in a real browser, against the running container."""
 
-import os
 from datetime import date, timedelta
 from uuid import uuid4
 
-import pytest
 from pages import BookingForm
 from playwright.sync_api import Page, expect
-
-
-@pytest.fixture
-def administrator(playwright, base_url):
-    """Prepares records over HTTP, as another person at another computer."""
-    context = playwright.request.new_context(base_url=base_url)
-    password = os.environ["SEED_PASSWORD"]
-    context.post("/login", form={"username": "administrator", "password": password})
-    yield context
-    context.dispose()
 
 
 def new_id(response):

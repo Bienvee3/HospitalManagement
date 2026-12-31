@@ -1,4 +1,4 @@
-"""The latest patients and the registration form, for receptionists and administrators."""
+"""The patient list, its search, and the registration form, for the front desk."""
 
 from typing import Annotated
 
@@ -13,11 +13,15 @@ from app.pages import templates
 from app.patients import (
     DUPLICATE_NATIONAL_ID,
     MESSAGES,
+    SEARCH_LIMIT,
+    SEARCH_MESSAGES,
     PatientRecord,
+    PatientSearch,
     hospital_date,
     latest_patients,
     read_details,
     register_patient,
+    search_patients,
 )
 
 router = APIRouter()
@@ -51,8 +55,47 @@ def patients(request: Request, user: FrontDesk, db: Db, registered: int | None =
     return templates.TemplateResponse(
         request,
         "patients.html",
-        {"user": user, "patients": latest_patients(db), "registered": registered},
+        {
+            "user": user,
+            "patients": latest_patients(db),
+            "registered": registered,
+            "form": {},
+            "errors": {},
+        },
     )
+
+
+@router.post("/patients/search", include_in_schema=False)
+def find_patients(request: Request, user: FrontDesk, db: Db, form: SubmittedForm) -> Response:
+    """A POST, because an address with a patient's name would stay in the access log."""
+    errors: Errors = {}
+    found = []
+    try:
+        term = PatientSearch.model_validate(form).search
+    except ValidationError as error:
+        term = None
+        errors = field_errors(error, SEARCH_MESSAGES)
+    else:
+        found = search_patients(db, term)
+    return templates.TemplateResponse(
+        request,
+        "patients.html",
+        {
+            "user": user,
+            "patients": found,
+            "form": form,
+            "errors": errors,
+            "term": term,
+            "limit": SEARCH_LIMIT,
+        },
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT if errors else status.HTTP_200_OK,
+    )
+
+
+@router.get("/patients/search", include_in_schema=False)
+def leave_search(user: FrontDesk) -> RedirectResponse:
+    """Opening the address of the results without a search shows the list."""
+    return RedirectResponse("/patients", 303)
 
 
 @router.get("/patients/new", include_in_schema=False)
