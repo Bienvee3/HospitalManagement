@@ -91,6 +91,9 @@ jobs:
       APP_VERSION: sha-${{ github.sha }}
       POSTGRES_PASSWORD: cionly
       SEED_PASSWORD: cionly
+      UI_OPTIONS: >-
+        --browser chromium --browser firefox
+        --tracing retain-on-failure --screenshot only-on-failure --self-contained-html
       # 0.77.0, pinned by digest: this tool decides whether an image is published.
       TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     steps:
@@ -114,9 +117,11 @@ jobs:
       - run: pytest tests/e2e --junitxml=reports/e2e.xml
         env:
           EXPECTED_VERSION: ${{ env.APP_VERSION }}
-      - run: playwright install --with-deps --only-shell chromium
-      - name: UI tests in Chromium
-        run: pytest tests/ui --tracing retain-on-failure --screenshot only-on-failure --output reports/ui --junitxml=reports/ui.xml
+      - run: playwright install --with-deps --only-shell chromium firefox
+      - name: Smoke UI tests in Chromium and Firefox
+        run: pytest tests/ui -m smoke $UI_OPTIONS --output reports/ui-smoke --html=reports/ui-smoke.html --junitxml=reports/ui-smoke.xml
+      - name: Remaining UI tests in Chromium and Firefox
+        run: pytest tests/ui -m "not smoke" $UI_OPTIONS --output reports/ui --html=reports/ui.html --junitxml=reports/ui.xml
       - name: Deployment script with good and broken versions
         run: deploy/test_deploy.sh
       - name: Scan the image for known vulnerabilities that have a fix
