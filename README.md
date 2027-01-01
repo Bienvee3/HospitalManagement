@@ -437,6 +437,7 @@ Each remaining story has three sub-issues on the board: `T-XX.1` (implementation
 | **T-P.7** | Deployment script with smoke test and rollback | Pipeline | T-P.6 |
 | **T-P.8** | Deployment from the pipeline, with approval for production | Pipeline | T-P.7 |
 | **T-P.9** | Self-hosted runner for the deployments | Pipeline | T-P.8 |
+| **T-P.10** | [Report](#16-browser-automation-report) comparing browser automation tools | Report | T-P.3 |
 
 ---
 
@@ -556,7 +557,7 @@ No story is scheduled in a sprint before its prerequisites. Within a sprint, the
 - **Database — PostgreSQL:** PostgreSQL supports the relational constraints required for patients, doctors, appointments, and the no-double-booking rule, and has an official container image.
 - **Test runner — pytest:** pytest is lightweight, widely supported by the Python ecosystem, and runs reliably in headless GitHub Actions CI.
 - **Monitoring — Prometheus and Grafana:** They measure the running application without sending data outside; the [comparison](#15-monitoring-and-observability-report) explains the choice.
-- **End-to-end testing — Playwright for Python:** Playwright can exercise the browser workflows required by the Definition of Done and runs headlessly in CI.
+- **End-to-end testing — Playwright for Python:** Playwright can exercise the browser workflows required by the Definition of Done and runs headlessly in CI; the [comparison with Selenium](#16-browser-automation-report) explains the choice.
 
 ---
 
@@ -710,3 +711,57 @@ Tests and the smoke test check a version before and just after it is deployed. T
 ![Dashboard while the database is stopped](./docs/images/monitoring-database-down.jpg)
 
 The metrics, the reasons, the rehearsal, and the limits are in [Monitoring](./docs/monitoring.md).
+
+---
+
+## 16. Browser automation report
+
+### 16.1 What this project needs
+
+Some mistakes only show in a browser: a wrong label, a missing menu entry, a form that is sent twice. The tests must run three stories in two browsers on every pull request, without a screen, and a failure must explain itself, because nobody was watching.
+
+### 16.2 Tools compared
+
+| | Playwright | Selenium |
+| :--- | :--- | :--- |
+| How it works | One library controls its own builds of the browsers | Each browser has a driver program that follows WebDriver, a W3C standard |
+| Browsers | Chromium, Firefox, and WebKit builds; also the installed Chrome and Edge | The installed Chrome, Edge, Firefox, and Safari |
+| Languages | JavaScript, Python, Java, .NET | Those and Ruby |
+| Finding elements | By role, label, or text, as a user does; CSS and XPath too | By id, name, CSS, or XPath |
+| Waiting | Actions wait until the element is ready, and checks repeat until they are true | Waits for the page to load; the test has to write the other waits |
+| Separate tests | A new session inside the same browser | A new browser, or the same one after deleting its cookies |
+| Answering in place of the server | `page.route`, in every browser | Newer, through WebDriver BiDi |
+| After a failure | A trace: each step, the page before and after it, and the network | A screenshot and the page source, saved by the test |
+| **Advantages** | Less code; waiting and evidence of failures are included | Real browsers, a standard, many years of examples, and Grid for running on many computers |
+| **Disadvantages** | Not the real Safari or Firefox; tied to one project's builds | Waits and failure evidence are the work of the team; drivers behave differently |
+
+### 16.3 Trial with this application
+
+Two existing tests were written again with Selenium 4.55 and run against the same container. Both tools could test both scenarios; the difference was the work needed.
+
+| Login scenario, seconds per test | Chromium / Chrome | Firefox |
+| :--- | ---: | ---: |
+| Playwright, new session | **0.9** | 1.6 |
+| Selenium, new browser | 1.9 | 3.7 |
+| Selenium, same browser without cookies | 1.5 | **1.0** |
+
+- **Speed does not decide.** Playwright was about twice as fast with a clean start, but Selenium won in Firefox when it kept the browser open.
+- **Dates:** Selenium types like a keyboard, so in Chrome `2027-01-08` became the year 0108. The test had to set the value with JavaScript. Playwright's `fill` worked in both browsers.
+- **Server error:** answering 503 worked in Firefox. In Chrome, Selenium's click never returned, and the test needed a click delayed with JavaScript. With Playwright, one line worked in both.
+
+The code, the versions, and how the times were measured are in [UI tests](./docs/ui-tests.md#trial-with-selenium).
+
+### 16.4 Decision
+
+**Playwright,** for reasons that this project has shown:
+
+1. **The pages are read as a user reads them.** Tests look for the button "Log in", so a missing label fails the test.
+2. **Nothing sleeps.** Every form loads a new page, and Playwright waits for it without extra code.
+3. **The network is part of the tests.** Two scenarios need a failing or slow server, and one of them found [a real bug](./docs/ui-tests.md#the-bug-they-found).
+4. **A failure in CI can be replayed.** The pipeline saves a trace of each one.
+
+The cost is accepted: no requirement asks for Safari, and Playwright's Firefox is close to the real one but not the same. Selenium would be the better choice if the hospital needed the real Safari, if a large Selenium suite already existed, or if the tests had to run on many kinds of computers at once.
+
+### 16.5 In the pipeline
+
+The 13 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports.
