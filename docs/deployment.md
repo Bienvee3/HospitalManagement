@@ -88,8 +88,7 @@ described in [Publishing](publishing.md#withdrawing-a-bad-release).
 
 **Watch after deploying:** `status`, the application log
 (`docker logs --since 10m hospital-production-app-1`), and one real login. A fault in 1 of
-100 requests passes a ten-round smoke test. Finding it needs monitoring, which this project
-does not have yet.
+100 requests passes a ten-round smoke test. The [dashboard](monitoring.md) shows it.
 
 ## Rehearsal
 

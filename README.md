@@ -431,7 +431,7 @@ Each remaining story has three sub-issues on the board: `T-XX.1` (implementation
 | **T-P.1** | Continuous Integration workflow on GitHub Actions (linting, build, unit tests) | Pipeline | None |
 | **T-P.2** | Multi-stage Dockerfile and GitHub Actions workflow publishing image to GHCR | Pipeline | T-P.1 |
 | **T-P.3** | Playwright test setup integrated into GitHub Actions CI | Pipeline | T-P.2, US-05 |
-| **T-P.4** | Application health endpoint (`/health`) and basic metric logging | Code | None |
+| **T-P.4** | Application health endpoint (`/health`), metrics (`/metrics`), and [monitoring](./docs/monitoring.md) | Code | None |
 | **T-P.5** | FastAPI skeleton, container image, and Compose | Code | None |
 | **T-P.6** | Versioned releases, image promotion, and CI report | Pipeline | T-P.1, T-P.2 |
 | **T-P.7** | Deployment script with smoke test and rollback | Pipeline | T-P.6 |
@@ -555,6 +555,7 @@ No story is scheduled in a sprint before its prerequisites. Within a sprint, the
 - **Pages — Jinja2 templates:** The server renders the pages, so the project needs no separate front-end build.
 - **Database — PostgreSQL:** PostgreSQL supports the relational constraints required for patients, doctors, appointments, and the no-double-booking rule, and has an official container image.
 - **Test runner — pytest:** pytest is lightweight, widely supported by the Python ecosystem, and runs reliably in headless GitHub Actions CI.
+- **Monitoring — Prometheus and Grafana:** They measure the running application without sending data outside; the [comparison](#15-monitoring-and-observability-report) explains the choice.
 - **End-to-end testing — Playwright for Python:** Playwright can exercise the browser workflows required by the Definition of Done and runs headlessly in CI.
 
 ---
@@ -671,3 +672,41 @@ The strategy is **regular deployment**: stop the old version, start the new one.
 Blue-green would remove the interruption at the cost of a proxy and a second copy of the application. The reasons, the steps, the rollback rule for the database, and who decides are in [Deployment](./docs/deployment.md).
 
 The pipeline runs the same script. Every merge into `main` is deployed to `test`; a release tag waits for the owner's approval and is then deployed to `production`; a pull request is never deployed. The deployments run on the project's own computer through a [self-hosted runner](./docs/self-hosted-runner.md), so the application stays available. The jobs, the secrets, and the steps to release and roll back are in [Pipeline](./docs/pipeline.md).
+
+---
+
+## 15. Monitoring and observability report
+
+### 15.1 Why this project needs it
+
+Tests and the smoke test check a version before and just after it is deployed. They cannot see what happens later: a fault in one of every hundred requests passes a smoke test of ten, and a database can stop at night. **Monitoring** answers *what is failing* with known measurements and alerts. **Observability** is being able to find out *why*, also for problems that nobody foresaw, by combining three kinds of data:
+
+| Data | Answers | In this project |
+| :--- | :--- | :--- |
+| Metrics: numbers over time | How many, how fast, since when | Prometheus |
+| Logs: events with their detail | What happened in this case | `docker logs` |
+| Traces: the path of one request through several services | Where the time went | Not needed: there is one service |
+
+### 15.2 Tools considered
+
+| | Prometheus and Grafana | ELK (Elasticsearch, Logstash, Kibana) | Azure Application Insights |
+| :--- | :--- | :--- | :--- |
+| Best at | Metrics, alerts, and dashboards | Searching large amounts of logs | Requests, failures, and traces of an application, with little code |
+| Runs | On our computer, two containers | On our computer, three services | In Azure |
+| Cost | Free; under 1 GB of memory | Free to start; Elasticsearch alone usually needs more memory than this whole project | Pay for the data sent; needs an Azure account |
+| Data | Stays here | Stays here | Leaves for the cloud |
+| Weak at | The detail of one request | Simple numbers are expensive to keep as text | Ties the project to one provider |
+
+**Suggested for each parameter:** Prometheus for the application (requests, errors, time to answer) and its process (memory, processor); its exporters, such as `node_exporter` and `postgres_exporter`, for the whole computer and PostgreSQL if the project grows; ELK or Grafana Loki for logs once there are several servers.
+
+### 15.3 Decision
+
+**Prometheus with Grafana.** The questions of this project are numbers: is it up, what percentage fails, does it answer within the two seconds of NFR-01, how many double bookings were prevented. It runs on the same computer as the application, costs nothing, and sends no hospital data to anyone. The configuration, the alerts, and the dashboard are files in this repository, so they are reviewed and tested like the code. Application Insights would be the better choice if the application already ran in Azure, and ELK if the main problem were searching logs.
+
+### 15.4 What was implemented
+
+`docker compose -f monitoring/compose.yml up -d --wait` starts a dashboard for the three environments at <http://localhost:3000>, with four alerts. In a rehearsal the database was stopped: the application still answered, the dashboard showed the errors and the slow answers, and the alert fired after a minute.
+
+![Dashboard while the database is stopped](./docs/images/monitoring-database-down.jpg)
+
+The metrics, the reasons, the rehearsal, and the limits are in [Monitoring](./docs/monitoring.md).

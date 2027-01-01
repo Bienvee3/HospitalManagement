@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app import appointment_pages, doctor_pages, health, pages, patient_pages
+from app import appointment_pages, doctor_pages, health, metrics, pages, patient_pages
 from app.database import get_engine
 
 
@@ -17,11 +17,12 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Hospital Management", lifespan=lifespan)
+app.add_middleware(metrics.MeasureRequests)
 app.include_router(health.router)
-app.include_router(pages.router)
-app.include_router(doctor_pages.router)
-app.include_router(patient_pages.router)
-app.include_router(appointment_pages.router)
+app.include_router(metrics.router)
+for module in (pages, doctor_pages, patient_pages, appointment_pages):
+    app.include_router(module.router)
+    metrics.start_at_zero(module.router)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 for access_status in pages.ERROR_MESSAGES:
     app.add_exception_handler(access_status, pages.access_error)

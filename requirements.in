@@ -2,6 +2,7 @@ alembic
 bcrypt
 fastapi
 jinja2
+prometheus-client
 psycopg[binary]
 python-multipart
 sqlalchemy
