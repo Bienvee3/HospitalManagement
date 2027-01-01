@@ -118,3 +118,73 @@ from it and the submitted values with the new record, and the database accepts e
 If the same form arrives again, the application confirms the record it already saved. A
 corrected form has other values, so it has another key and is saved normally. The rule is in
 `app/submissions.py` and covers doctors, patients, and appointments.
+
+## Trial with Selenium
+
+The [report in the README](../README.md#16-browser-automation-report) compares Playwright with
+Selenium. Two tests were written again to compare them with facts: the login, and the booking
+that gets a 503 answer. Selenium is not a dependency of the project, so the code is only here.
+
+The login scenario, without page objects:
+
+```python
+import os
+
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+
+
+def log_in(driver, username, password):
+    for label, value in {"Username": username, "Password": password}.items():
+        field = driver.find_element(
+            By.XPATH, f"//input[@id=//label[normalize-space()='{label}']/@for]"
+        )
+        field.clear()
+        field.send_keys(value)
+    driver.find_element(By.XPATH, "//button[normalize-space()='Log in']").click()
+
+
+def test_login(driver):
+    wait = WebDriverWait(driver, 5)
+    driver.get("http://localhost:8000/login")
+
+    log_in(driver, "receptionist", "wrong")
+    alert = (By.CSS_SELECTOR, "[role=alert]")
+    wait.until(EC.text_to_be_present_in_element(alert, "Incorrect username or password"))
+
+    log_in(driver, "receptionist", os.environ["SEED_PASSWORD"])
+    heading = (By.XPATH, "//h1[normalize-space()='Receptionist dashboard']")
+    wait.until(EC.visibility_of_element_located(heading))
+
+    driver.find_element(By.XPATH, "//button[normalize-space()='Log out']").click()
+    wait.until(EC.url_matches("/login$"))
+```
+
+`driver` is a fixture that opens Chrome or Firefox without a screen and closes it after the
+test. The same test with Playwright is the first one in `tests/ui/test_login_page.py`.
+
+**Times.** Each variant ran the login 10 times, in two rounds, in one container with both
+tools. The total, which includes starting the browser, was divided by 10:
+
+| Seconds for 10 tests | Round 1 | Round 2 |
+| :--- | ---: | ---: |
+| Playwright, Chromium | 8.9 | 8.4 |
+| Selenium, Chrome, new browser | 20.7 | 17.2 |
+| Selenium, Chrome, same browser | 16.0 | 14.6 |
+| Playwright, Firefox | 16.1 | 15.2 |
+| Selenium, Firefox, new browser | 36.1 | 37.8 |
+| Selenium, Firefox, same browser | 9.5 | 9.8 |
+
+Versions: Playwright 1.66.1, Selenium 4.55.0, Chrome 159, Firefox 162. Playwright used its
+smaller Chromium for running without a screen and Selenium the complete Chrome, so part of
+that difference comes from the browser.
+
+**What needed a workaround with Selenium,** in Chrome only:
+
+- **Date field:** `send_keys("2027-01-08")` left `0108-02-02`, because Chrome expects the
+  order of its own language. The test set the value with JavaScript.
+- **503 answer:** the click never returned, because the handler added with
+  `driver.network.add_request_handler` was still trying to answer. Another page load strategy
+  and a click with JavaScript stopped in the same way. A JavaScript click delayed by 300 ms
+  passed 10 times out of 10.
