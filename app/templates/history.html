@@ -1,0 +1,18 @@
+{% extends "staff.html" %}
+{% block title %}Medical history{% endblock %}
+{% block content %}
+<h1>Medical history of {{ patient.full_name }}</h1>
+<p>Born {{ patient.date_of_birth }}. {% if records %}The consultations with every doctor, newest first.{% else %}No consultations are recorded yet.{% endif %}</p>
+{% for record in records %}
+<article class="record">
+  <h2>{{ record.visit_date | long_date }}</h2>
+  <p>{{ record.appointment.doctor.full_name }}, {{ record.appointment.doctor.specialisation }}</p>
+  <dl>
+    <dt>Reason</dt><dd>{{ record.appointment.reason }}</dd>
+    <dt>Diagnosis</dt><dd>{{ record.diagnosis }}</dd>
+    <dt>Notes</dt><dd class="notes">{{ record.notes }}</dd>
+  </dl>
+</article>
+{% endfor %}
+<p><a href="/consultations">Back to the consultations</a></p>
+{% endblock %}

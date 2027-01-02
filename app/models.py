@@ -10,6 +10,7 @@ from sqlalchemy import (
     MetaData,
     SmallInteger,
     String,
+    Text,
     text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -83,7 +84,10 @@ class Doctor(Submitted, Base):
     specialisation: Mapped[str] = mapped_column(String(50))
     phone: Mapped[str] = mapped_column(String(16))
     email: Mapped[str] = mapped_column(String(254), unique=True)
+    # The account with which the doctor logs in. An account belongs to one doctor at most.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), unique=True)
 
+    account: Mapped[User | None] = relationship()
     availability: Mapped[list["AvailabilityWindow"]] = relationship(
         order_by="AvailabilityWindow.weekday"
     )
@@ -152,3 +156,20 @@ class Appointment(Submitted, Base):
 
     patient: Mapped[Patient] = relationship()
     doctor: Mapped[Doctor] = relationship()
+
+
+class MedicalRecord(Base):
+    """What happened in one consultation. It is never changed or deleted."""
+
+    __tablename__ = "medical_records"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    appointment_id: Mapped[int] = mapped_column(ForeignKey("appointments.id"), unique=True)
+    # The account that wrote it, even if the doctor uses another one later.
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    visit_date: Mapped[date]
+    diagnosis: Mapped[str] = mapped_column(String(200))
+    notes: Mapped[str] = mapped_column(Text)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    appointment: Mapped[Appointment] = relationship()

@@ -1,0 +1,15 @@
+{% extends "staff.html" %}
+{% import "fields.html" as fields %}
+{% block title %}Login account{% endblock %}
+{% block content %}
+<form class="card" method="post" action="/doctors/{{ doctor.id }}/account">
+  <h1>Login account</h1>
+  <p><strong>{{ doctor.full_name }}</strong>, {{ doctor.specialisation }}</p>
+  <p>Whoever logs in with this account records the consultations of this doctor and reads the medical history of their patients.</p>
+  {{ fields.summary(errors) }}
+  {{ fields.choice("username", "Account", accounts, form, errors, empty="No account", required=false) }}
+  {% if not accounts %}<p>Every doctor account is already in use.</p>{% endif %}
+  <button>Save account</button>
+  <p class="actions"><a href="/doctors">Back to the doctors</a></p>
+</form>
+{% endblock %}

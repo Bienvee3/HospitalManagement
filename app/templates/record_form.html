@@ -1,0 +1,27 @@
+{% extends "staff.html" %}
+{% import "fields.html" as fields %}
+{% import "appointment.html" as details %}
+{% block title %}Record consultation{% endblock %}
+{% block content %}
+{% if recordable %}
+<form class="card" method="post" action="/appointments/{{ appointment.id }}/record">
+  <h1>Record consultation</h1>
+  {{ details.current(appointment) }}
+  <p>Born {{ appointment.patient.date_of_birth }}<br>Reason: {{ appointment.reason }}<br>
+    <a href="/patients/{{ appointment.patient_id }}/history" target="_blank">Medical history (opens in a new tab)</a></p>
+  {{ fields.summary(errors) }}
+  {{ fields.field("visit_date", "Visit date", form, errors, type="date", min=booked, max=today) }}
+  {{ fields.field("diagnosis", "Diagnosis", form, errors, maxlength=200) }}
+  {{ fields.long_text("notes", "Notes", form, errors, maxlength=5000) }}
+  <p>The record is permanent: it cannot be changed or deleted after saving.</p>
+  <button>Save record</button>
+</form>
+{% else %}
+<div class="card">
+  <h1>This consultation cannot be recorded</h1>
+  {{ details.current(appointment) }}
+  <p role="alert">{% if appointment.status == "Completed" %}It is already recorded.{% elif appointment.status == "Cancelled" %}The appointment is cancelled.{% else %}It can be recorded from the day of the appointment on.{% endif %}</p>
+  <p class="actions"><a href="/consultations">Back to the consultations</a></p>
+</div>
+{% endif %}
+{% endblock %}

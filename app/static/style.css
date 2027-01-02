@@ -89,7 +89,8 @@ fieldset {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   margin: 0;
 }
 
@@ -191,6 +192,31 @@ td.hours {
   white-space: nowrap;
 }
 
+.table + h2 {
+  margin-top: 2rem;
+}
+
+.record {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 1px solid #d5dce1;
+  border-radius: 0.5rem;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  white-space: pre-line;
+}
+
 .actions {
   display: flex;
   gap: 1rem;
@@ -208,6 +234,7 @@ label {
 
 input,
 select,
+textarea,
 button,
 .button {
   min-height: 2.75rem;
@@ -218,10 +245,16 @@ button,
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   margin-bottom: 1rem;
   background: #fff;
+}
+
+textarea {
+  display: block;
+  resize: vertical;
 }
 
 button,

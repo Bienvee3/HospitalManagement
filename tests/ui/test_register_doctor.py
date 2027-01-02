@@ -22,3 +22,17 @@ def test_an_administrator_corrects_the_hours_and_registers_a_doctor(page: Page):
     form.submit()
     expect(page.get_by_role("status")).to_have_text(f"{name} is registered.")
     expect(page.get_by_role("row", name=name)).to_contain_text("Monday 08:00–14:00")
+
+
+@pytest.mark.signed_in_as("administrator")
+def test_an_administrator_chooses_the_account_of_a_doctor(page: Page, records):
+    doctor = records.doctor()
+    records.free_account("doctor")
+    page.goto("/doctors")
+
+    page.get_by_role("link", name=f"Choose the account of {doctor.name}").click()
+    page.get_by_label("Account").select_option("doctor")
+    page.get_by_role("button", name="Save account").click()
+
+    expect(page.get_by_role("status")).to_have_text(f"{doctor.name} logs in as doctor.")
+    expect(page.get_by_role("link", name=f"Change the account of {doctor.name}")).to_be_visible()
