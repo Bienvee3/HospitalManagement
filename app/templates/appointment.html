@@ -1,0 +1,6 @@
+{# What the appointment says now. #}
+{% macro current(appointment) %}
+<p><strong>{{ appointment.patient.full_name }}</strong><br>
+  {{ appointment.doctor.full_name }}, {{ appointment.doctor.specialisation }}<br>
+  {{ (appointment.starts_at | hospital_time) | long_date }} at {{ appointment.starts_at | clock_time }}</p>
+{% endmacro %}

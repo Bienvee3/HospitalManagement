@@ -1,4 +1,4 @@
-"""US-05 through the real routes, templates, and PostgreSQL."""
+"""US-05 and US-13 through the real routes, templates, and PostgreSQL."""
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, time
@@ -9,7 +9,20 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.appointments import MESSAGES, SLOT_TAKEN, SlotTaken, book, read_booking
+from app.appointments import (
+    MESSAGES,
+    OUTDATED,
+    SLOT_TAKEN,
+    NotChangeable,
+    Outdated,
+    SlotTaken,
+    book,
+    cancel,
+    change,
+    read_booking,
+    read_change,
+    version_of,
+)
 from app.auth import get_now
 from app.database import get_engine
 from app.main import app
@@ -285,3 +298,280 @@ def test_a_visitor_gets_401_and_nothing_is_saved(client, form):
     assert client.post("/appointments", data=form).status_code == 401
     assert client.get("/appointments").status_code == 401
     assert count_appointments() == before
+
+
+# US-13: changing and cancelling
+
+
+@pytest.fixture
+def booked(form):
+    """An appointment at 10:00 on Monday."""
+    with Session(get_engine(), expire_on_commit=False) as db:
+        return book(db, read_booking(form, NOW.date()), NOW)
+
+
+@pytest.fixture
+def new_time(form, booked):
+    """The form that moves it to 11:00 on the same day."""
+    return {key: form[key] for key in ("doctor_id", "day", "reason")} | {
+        "time": "11:00",
+        "version": version_of(booked),
+    }
+
+
+def page_of(appointment, action):
+    return f"/appointments/{appointment.id}/{action}"
+
+
+def set_status(appointment, status):
+    with Session(get_engine()) as db:
+        db.get(Appointment, appointment.id).status = status
+        db.commit()
+
+
+@pytest.mark.parametrize("role", [Role.RECEPTIONIST, Role.ADMINISTRATOR])
+def test_a_new_time_moves_the_appointment_and_frees_the_earlier_one(
+    client, make_user, log_in, form, booked, new_time, role
+):
+    log_in(make_user(role))
+
+    response = client.post(page_of(booked, "change"), data=new_time | {"reason": "Check-up"})
+
+    assert response.status_code == 303
+    assert calendar_of(form) == [
+        (booked.patient_id, TEN_IN_ZAGREB.replace(hour=10), AppointmentStatus.SCHEDULED)
+    ]
+    page = client.get(response.headers["location"]).text
+    assert "Ivan Marić is now booked with Ana " in page
+    assert "on Monday 4 January 2027 at 11:00" in page
+    assert "<td>Check-up</td>" in page
+    assert client.post("/appointments", data=form).status_code == 303
+
+
+def test_it_can_move_to_another_doctor(client, make_user, log_in, booked, new_time, unique):
+    log_in(make_user(Role.RECEPTIONIST))
+    other = save(
+        Doctor(
+            full_name="Marko Babić",
+            specialisation="Surgery",
+            phone="+38512345678",
+            email=f"other-{unique}@example.com",
+            availability=[AvailabilityWindow(weekday=0, starts_at=time(9), ends_at=time(12))],
+        )
+    )
+
+    response = client.post(
+        page_of(booked, "change"), data=new_time | {"doctor_id": str(other.id), "time": "10:00"}
+    )
+
+    assert response.status_code == 303
+    assert len(calendar_of({"doctor_id": other.id})) == 1
+    assert calendar_of(new_time) == []
+
+
+def test_a_taken_time_is_refused_and_the_appointment_stays(
+    client, make_user, log_in, form, booked, new_time, make_patient
+):
+    log_in(make_user(Role.RECEPTIONIST))
+    other = {"time": "11:00", "patient_id": str(make_patient("Maja Novak"))}
+    client.post("/appointments", data=form | other)
+    before = calendar_of(form)
+
+    response = client.post(page_of(booked, "change"), data=new_time | {"reason": "Check-up"})
+
+    assert response.status_code == 409
+    assert SLOT_TAKEN in response.text
+    assert 'value="Check-up"' in response.text
+    assert '<option value="11:00"' not in response.text
+    assert calendar_of(form) == before
+
+
+def test_two_people_moving_two_appointments_to_the_same_time(form, booked, new_time, make_patient):
+    with Session(get_engine(), expire_on_commit=False) as db:
+        other = {"time": "09:30", "patient_id": str(make_patient("Maja Novak"))}
+        second = book(db, read_booking(form | other, NOW.date()), NOW)
+    start = Barrier(2)
+
+    def attempt(appointment):
+        with Session(get_engine()) as db:
+            found = db.get(Appointment, appointment.id)
+            start.wait(timeout=10)
+            try:
+                change(db, found, read_change(new_time, NOW.date()), version_of(appointment), NOW)
+            except SlotTaken:
+                return "refused"
+            return "moved"
+
+    with ThreadPoolExecutor(2) as people:
+        results = list(people.map(attempt, [booked, second]))
+
+    assert sorted(results) == ["moved", "refused"]
+
+
+def test_the_change_form_starts_with_the_current_values(
+    client, make_user, log_in, form, booked, make_patient
+):
+    log_in(make_user(Role.RECEPTIONIST))
+    other = {"time": "10:30", "patient_id": str(make_patient("Maja Novak"))}
+    client.post("/appointments", data=form | other)
+
+    first = client.get(page_of(booked, "change")).text
+    assert f'<option value="{form["doctor_id"]}" selected>' in first
+    assert 'value="2027-01-04"' in first
+
+    chosen = {key: form[key] for key in ("doctor_id", "day")}
+    second = client.get(page_of(booked, "change"), params=chosen).text
+    assert '<option value="10:00" selected>' in second  # its own time is not taken
+    assert '<option value="10:30"' not in second
+    assert 'value="Chest pain"' in second
+
+
+@pytest.mark.parametrize(
+    ("changes", "field"),
+    [
+        ({"time": "09:00"}, "time"),  # already past
+        ({"time": "12:00"}, "time"),  # the doctor has finished
+        ({"day": "2027-01-03"}, "day"),
+        ({"doctor_id": "2147483647"}, "doctor_id"),
+        ({"reason": " "}, "reason"),
+    ],
+)
+def test_an_invalid_change_explains_itself_and_changes_nothing(
+    client, make_user, log_in, form, booked, new_time, changes, field
+):
+    log_in(make_user(Role.RECEPTIONIST))
+    before = calendar_of(form)
+
+    response = client.post(page_of(booked, "change"), data=new_time | changes)
+
+    assert response.status_code == 422
+    assert MESSAGES[field] in response.text
+    assert calendar_of(form) == before
+
+
+def test_cancelling_asks_first_and_then_frees_the_time(client, make_user, log_in, form, booked):
+    log_in(make_user(Role.RECEPTIONIST))
+
+    question = client.get(page_of(booked, "cancel"))
+    assert question.status_code == 200
+    assert "Cancel this appointment?" in question.text
+    assert calendar_of(form)[0].status == AppointmentStatus.SCHEDULED
+
+    response = client.post(page_of(booked, "cancel"), data={"version": version_of(booked)})
+    assert response.status_code == 303
+    assert calendar_of(form)[0].status == AppointmentStatus.CANCELLED
+    page = client.get(response.headers["location"]).text
+    assert "Ivan Marić is no longer booked with Ana " in page
+    assert "<td>Cancelled</td>" in page
+    assert page_of(booked, "cancel") not in page
+    assert client.post("/appointments", data=form).status_code == 303
+
+
+@pytest.mark.parametrize("action", ["change", "cancel"])
+def test_the_same_form_sent_twice_is_confirmed_twice(
+    client, make_user, log_in, form, booked, new_time, action
+):
+    log_in(make_user(Role.RECEPTIONIST))
+
+    first, second = (client.post(page_of(booked, action), data=new_time) for _ in range(2))
+
+    assert (first.status_code, second.status_code) == (303, 303)
+    assert first.headers["location"] == second.headers["location"]
+    assert len(calendar_of(form)) == 1
+
+
+@pytest.mark.parametrize("action", ["change", "cancel"])
+def test_an_appointment_moved_meanwhile_is_not_touched(
+    client, make_user, log_in, form, booked, new_time, action
+):
+    log_in(make_user(Role.RECEPTIONIST))
+    client.post(page_of(booked, "change"), data=new_time | {"time": "11:30"})
+    before = calendar_of(form)
+
+    response = client.post(page_of(booked, action), data=new_time)
+
+    assert response.status_code == 409
+    assert OUTDATED in response.text
+    assert "Monday 4 January 2027 at 11:30" in response.text
+    assert calendar_of(form) == before
+
+
+def test_a_change_and_a_cancellation_at_the_same_moment_leave_one_result(form, booked, new_time):
+    start = Barrier(2)
+
+    def attempt(action):
+        with Session(get_engine()) as db:
+            found = db.get(Appointment, booked.id)
+            start.wait(timeout=10)
+            try:
+                action(db, found)
+            except (Outdated, NotChangeable):
+                return "refused"
+            return "done"
+
+    version = version_of(booked)
+    actions = [
+        lambda db, found: change(db, found, read_change(new_time, NOW.date()), version, NOW),
+        lambda db, found: cancel(db, found, version, NOW),
+    ]
+    with ThreadPoolExecutor(2) as people:
+        results = list(people.map(attempt, actions))
+
+    assert sorted(results) == ["done", "refused"]
+
+
+@pytest.mark.parametrize("action", ["change", "cancel"])
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_a_completed_appointment_cannot_be_changed(
+    client, make_user, log_in, form, booked, new_time, action, method
+):
+    log_in(make_user(Role.RECEPTIONIST))
+    set_status(booked, AppointmentStatus.COMPLETED)
+    before = calendar_of(form)
+
+    data = {"data": new_time} if method == "post" else {}
+    response = client.request(method, page_of(booked, action), **data)
+
+    assert response.status_code == 409
+    assert "It is completed." in response.text
+    assert calendar_of(form) == before
+
+
+@pytest.mark.parametrize("action", ["change", "cancel"])
+def test_an_appointment_that_has_started_cannot_be_changed(
+    client, make_user, log_in, form, booked, new_time, action
+):
+    log_in(make_user(Role.RECEPTIONIST))
+    app.dependency_overrides[get_now] = lambda: TEN_IN_ZAGREB
+
+    response = client.post(page_of(booked, action), data=new_time)
+
+    assert response.status_code == 409
+    assert "It has already started." in response.text
+    assert calendar_of(form)[0][1:] == (TEN_IN_ZAGREB, AppointmentStatus.SCHEDULED)
+    assert page_of(booked, action) not in client.get("/appointments").text
+
+
+@pytest.mark.parametrize(("role", "expected"), [(Role.DOCTOR, 403), (None, 401)])
+@pytest.mark.parametrize("action", ["change", "cancel"])
+def test_others_cannot_change_anything(
+    client, make_user, log_in, form, booked, new_time, role, expected, action
+):
+    if role:
+        log_in(make_user(role))
+    before = calendar_of(form)
+
+    assert client.get(page_of(booked, action)).status_code == expected
+    assert client.post(page_of(booked, action), data=new_time).status_code == expected
+    assert client.get(f"/appointments/2147483647/{action}").status_code == expected
+    assert calendar_of(form) == before
+
+
+@pytest.mark.parametrize("number", ["0", "2147483647", "2147483648", "ana"])
+def test_an_unknown_appointment_is_a_page_that_does_not_exist(client, make_user, log_in, number):
+    log_in(make_user(Role.RECEPTIONIST))
+
+    response = client.get(f"/appointments/{number}/cancel")
+
+    assert response.status_code == 404
+    assert "This page does not exist" in response.text

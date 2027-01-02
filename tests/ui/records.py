@@ -52,5 +52,5 @@ class Records:
         self.http.post("/appointments", form=form | {"reason": "First come, first served"})
 
 
-def next_week() -> str:
-    return str(date.today() + timedelta(days=7))
+def next_week(days_later: int = 0) -> str:
+    return str(date.today() + timedelta(days=7 + days_later))

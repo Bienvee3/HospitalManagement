@@ -7,14 +7,17 @@ from app.appointments import (
     FILTER_MESSAGES,
     MESSAGES,
     CalendarFilter,
+    can_change,
     free_slots,
     read_booking,
+    read_change,
     to_hospital_time,
     to_utc,
+    version_of,
     working_slots,
 )
 from app.forms import field_errors
-from app.models import AvailabilityWindow
+from app.models import Appointment, AppointmentStatus, AvailabilityWindow
 
 MONDAY = date(2027, 1, 4)
 LONG_AGO = datetime(2020, 1, 1, tzinfo=UTC)
@@ -78,6 +81,42 @@ def test_a_slot_is_free_until_the_moment_it_starts():
     assert free_slots(one_slot, MONDAY, set(), ten) == []
 
 
+# Changing and cancelling
+
+
+def appointment(status=AppointmentStatus.SCHEDULED, **values):
+    return Appointment(
+        **{"doctor_id": 1, "starts_at": to_utc(MONDAY, time(10)), "status": status} | values
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "allowed"),
+    [
+        (AppointmentStatus.SCHEDULED, True),
+        (AppointmentStatus.COMPLETED, False),
+        (AppointmentStatus.CANCELLED, False),
+    ],
+)
+def test_only_a_scheduled_appointment_can_change(status, allowed):
+    assert can_change(appointment(status), LONG_AGO) is allowed
+
+
+def test_an_appointment_can_change_until_the_moment_it_starts():
+    ten = to_utc(MONDAY, time(10))
+
+    assert can_change(appointment(), ten - timedelta(seconds=1))
+    assert not can_change(appointment(), ten)
+
+
+def test_the_version_tells_another_time_or_doctor_but_not_another_time_zone():
+    version = version_of(appointment())
+
+    assert version_of(appointment(starts_at=to_hospital_time(to_utc(MONDAY, time(10))))) == version
+    assert version_of(appointment(starts_at=to_utc(MONDAY, time(10, 30)))) != version
+    assert version_of(appointment(doctor_id=2)) != version
+
+
 # The doctor's hours
 
 
@@ -129,6 +168,13 @@ def test_an_empty_request_reports_every_field():
         read_booking({}, MONDAY)
 
     assert field_errors(error.value, MESSAGES) == MESSAGES
+
+
+def test_a_change_needs_everything_except_the_patient():
+    with pytest.raises(ValidationError) as error:
+        read_change({}, MONDAY)
+
+    assert set(field_errors(error.value, MESSAGES)) == set(MESSAGES) - {"patient_id"}
 
 
 @pytest.mark.parametrize("field", MESSAGES)

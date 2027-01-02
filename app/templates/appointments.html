@@ -3,8 +3,10 @@
 {% block title %}Appointments{% endblock %}
 {% block content %}
 <h1>Appointments</h1>
-{% for appointment in appointments if appointment.id | string == form.booked %}
-<p class="success" role="status">{{ appointment.patient.full_name }} is booked with {{ appointment.doctor.full_name }} on {{ (appointment.starts_at | hospital_time) | long_date }} at {{ appointment.starts_at | clock_time }}.</p>
+{% for event, text in {"booked": "is booked", "changed": "is now booked", "cancelled": "is no longer booked"}.items() %}
+{% for appointment in appointments if appointment.id | string == form[event] %}
+<p class="success" role="status">{{ appointment.patient.full_name }} {{ text }} with {{ appointment.doctor.full_name }} on {{ (appointment.starts_at | hospital_time) | long_date }} at {{ appointment.starts_at | clock_time }}.</p>
+{% endfor %}
 {% endfor %}
 <p><a class="button" href="/appointments/new">Book appointment</a></p>
 <form class="filters" method="get" action="/appointments">
@@ -20,7 +22,13 @@
     <tbody>
       {% for appointment in appointments %}
       <tr>
-        <td>{{ (appointment.starts_at | hospital_time) | long_date }}<br>{{ appointment.starts_at | clock_time }}</td>
+        <td>{{ (appointment.starts_at | hospital_time) | long_date }}<br>{{ appointment.starts_at | clock_time }}
+          {% if appointment.id in changeable %}
+          <p class="actions">
+            <a href="/appointments/{{ appointment.id }}/change" aria-label="Change the appointment of {{ appointment.patient.full_name }}">Change</a>
+            <a href="/appointments/{{ appointment.id }}/cancel" aria-label="Cancel the appointment of {{ appointment.patient.full_name }}">Cancel</a>
+          </p>
+          {% endif %}</td>
         <td>{{ appointment.patient.full_name }}</td>
         <td>{{ appointment.doctor.full_name }}</td>
         <td>{{ appointment.reason }}</td>

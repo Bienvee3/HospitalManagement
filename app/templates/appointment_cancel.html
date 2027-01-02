@@ -1,0 +1,23 @@
+{% extends "staff.html" %}
+{% import "appointment.html" as details %}
+{% block title %}Cancel appointment{% endblock %}
+{% block content %}
+{% if changeable %}
+<form class="card" method="post" action="/appointments/{{ appointment.id }}/cancel">
+  <h1>Cancel this appointment?</h1>
+  {% if error %}<p class="error" role="alert">Nothing was cancelled. {{ error }}.</p>{% endif %}
+  {{ details.current(appointment) }}
+  <p>The time becomes free for somebody else. This cannot be undone.</p>
+  <input type="hidden" name="version" value="{{ appointment | version_of }}">
+  <button>Cancel appointment</button>
+  <p class="actions"><a href="/appointments?doctor_id={{ appointment.doctor_id }}&day={{ (appointment.starts_at | hospital_time).date() }}">Keep it</a></p>
+</form>
+{% else %}
+<div class="card">
+  <h1>This appointment cannot be changed</h1>
+  {{ details.current(appointment) }}
+  <p role="alert">{% if appointment.status == "Scheduled" %}It has already started.{% else %}It is {{ appointment.status | lower }}.{% endif %}</p>
+  <p class="actions"><a href="/appointments?doctor_id={{ appointment.doctor_id }}&day={{ (appointment.starts_at | hospital_time).date() }}">Back to the appointments</a></p>
+</div>
+{% endif %}
+{% endblock %}

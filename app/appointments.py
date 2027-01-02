@@ -1,4 +1,4 @@
-"""US-05: the rules for scheduling an appointment.
+"""US-05 and US-13: the rules for scheduling, changing, and cancelling an appointment.
 
 Appointments last one slot of 30 minutes. Calculations use UTC; people see the hospital's time.
 """
@@ -16,6 +16,7 @@ from pydantic import (
     ValidationInfo,
 )
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.doctors import parse_time
@@ -36,6 +37,7 @@ MESSAGES = {
 }
 FILTER_MESSAGES = MESSAGES | {"day": "Enter a date between 2000 and 2099"}
 SLOT_TAKEN = "Another appointment already has this time. Choose another one"
+OUTDATED = "Somebody changed this appointment meanwhile. Check it and try again"
 
 
 class NotBookable(Exception):
@@ -48,6 +50,14 @@ class NotBookable(Exception):
 
 class SlotTaken(Exception):
     """The doctor already has an appointment at that time."""
+
+
+class NotChangeable(Exception):
+    """The appointment is completed or cancelled, or it has already started."""
+
+
+class Outdated(Exception):
+    """Somebody else changed the appointment after this person opened the page."""
 
 
 def require_bookable_day(day: date, info: ValidationInfo) -> date:
@@ -65,10 +75,13 @@ class SlotSearch(BaseModel):
     day: Annotated[date, BeforeValidator(parse_date), AfterValidator(require_bookable_day)]
 
 
-class BookingDetails(SlotSearch):
+class ChangeDetails(SlotSearch):
     time: Annotated[time, BeforeValidator(parse_time)]
-    patient_id: RecordId
     reason: Annotated[OneLine, StringConstraints(max_length=200)]
+
+
+class BookingDetails(ChangeDetails):
+    patient_id: RecordId
 
 
 class CalendarFilter(BaseModel):
@@ -90,6 +103,10 @@ def read_search(form: Mapping[str, str], today: date) -> SlotSearch:
 
 def read_booking(form: Mapping[str, str], today: date) -> BookingDetails:
     return BookingDetails.model_validate(form, context={"today": today})
+
+
+def read_change(form: Mapping[str, str], today: date) -> ChangeDetails:
+    return ChangeDetails.model_validate(form, context={"today": today})
 
 
 def to_utc(day: date, at: time) -> datetime:
@@ -128,32 +145,40 @@ def free_slots(
     return [slot for slot in working_slots(availability, day) if slot > now and slot not in taken]
 
 
-def taken_slots(db: Session, doctor_id: int, day: date) -> set[datetime]:
-    return set(
-        db.scalars(
-            select(Appointment.starts_at).where(
-                Appointment.doctor_id == doctor_id,
-                Appointment.status != AppointmentStatus.CANCELLED,
-                Appointment.starts_at >= to_utc(day, time.min),
-                Appointment.starts_at < to_utc(day + timedelta(days=1), time.min),
-            )
-        )
+def taken_slots(
+    db: Session, doctor_id: int, day: date, ignored: Appointment | None = None
+) -> set[datetime]:
+    """An appointment that is being changed may keep its own slot, so it can be ignored."""
+    query = select(Appointment.starts_at).where(
+        Appointment.doctor_id == doctor_id,
+        Appointment.status != AppointmentStatus.CANCELLED,
+        Appointment.starts_at >= to_utc(day, time.min),
+        Appointment.starts_at < to_utc(day + timedelta(days=1), time.min),
     )
+    if ignored:
+        query = query.where(Appointment.id != ignored.id)
+    return set(db.scalars(query))
+
+
+def bookable_slot(db: Session, details: ChangeDetails, now: datetime) -> datetime:
+    """The start of the slot, if the doctor works then. It may still be taken."""
+    doctor = db.get(Doctor, details.doctor_id)
+    if doctor is None:
+        raise NotBookable("doctor_id")
+    starts_at = to_utc(details.day, details.time)
+    if starts_at not in free_slots(doctor.availability, details.day, set(), now):
+        raise NotBookable("time")
+    return starts_at
 
 
 def book(
     db: Session, details: BookingDetails, now: datetime, key: str | None = None
 ) -> Appointment:
-    doctor = db.get(Doctor, details.doctor_id)
-    if doctor is None:
-        raise NotBookable("doctor_id")
     if db.get(Patient, details.patient_id) is None:
         raise NotBookable("patient_id")
-    starts_at = to_utc(details.day, details.time)
-    if starts_at not in free_slots(doctor.availability, details.day, set(), now):
-        raise NotBookable("time")
+    starts_at = bookable_slot(db, details, now)
     appointment = Appointment(
-        doctor_id=doctor.id,
+        doctor_id=details.doctor_id,
         patient_id=details.patient_id,
         starts_at=starts_at,
         reason=details.reason,
@@ -161,6 +186,61 @@ def book(
     # The database decides who gets the slot: checking first would leave a gap between the
     # check and the insert, in which another person can book it.
     return save_once(db, appointment, key, SlotTaken)
+
+
+def can_change(appointment: Appointment, now: datetime) -> bool:
+    """Once it has started, what happened is recorded as its status instead."""
+    return appointment.status == AppointmentStatus.SCHEDULED and appointment.starts_at > now
+
+
+def version_of(appointment: Appointment) -> str:
+    """Goes with the page, to notice that somebody else moved the appointment meanwhile."""
+    return f"{appointment.doctor_id}-{appointment.starts_at.timestamp():.0f}"
+
+
+def require_change(appointment: Appointment, version: str | None, now: datetime) -> None:
+    if not can_change(appointment, now):
+        raise NotChangeable
+    if version != version_of(appointment):
+        raise Outdated
+
+
+def change(
+    db: Session,
+    appointment: Appointment,
+    details: ChangeDetails,
+    version: str | None,
+    now: datetime,
+) -> None:
+    """Move the appointment to another slot, which frees the earlier one."""
+    wanted = {
+        "doctor_id": details.doctor_id,
+        "starts_at": to_utc(details.day, details.time),
+        "reason": details.reason,
+    }
+    # Two changes of the same appointment happen one after the other, never at once.
+    db.refresh(appointment, with_for_update=True)
+    is_scheduled = appointment.status == AppointmentStatus.SCHEDULED
+    if is_scheduled and all(getattr(appointment, name) == wanted[name] for name in wanted):
+        return  # the same form sent twice
+    require_change(appointment, version, now)
+    bookable_slot(db, details, now)
+    for name, value in wanted.items():
+        setattr(appointment, name, value)
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise SlotTaken from error
+
+
+def cancel(db: Session, appointment: Appointment, version: str | None, now: datetime) -> None:
+    db.refresh(appointment, with_for_update=True)
+    if appointment.status == AppointmentStatus.CANCELLED:
+        return  # the same form sent twice, or two people with the same intention
+    require_change(appointment, version, now)
+    appointment.status = AppointmentStatus.CANCELLED
+    db.commit()
 
 
 def list_appointments(
