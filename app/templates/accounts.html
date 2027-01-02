@@ -1,0 +1,24 @@
+{% extends "staff.html" %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<h1>Accounts</h1>
+{% for account, doctor in accounts if account.id in (created, changed) %}
+<p class="success" role="status">{{ account.username }} {{ "can log in" if account.id == created else "now works" }} as {{ account.role.value }}.</p>
+{% if account.role == "doctor" and not doctor %}<p>To record consultations, the account still needs its doctor: choose it in <a href="/doctors">Doctors</a>.</p>{% endif %}
+{% endfor %}
+<p><a class="button" href="/accounts/new">Create account</a></p>
+<div class="table">
+  <table>
+    <thead><tr><th>Username</th><th>Role</th><th>Doctor</th></tr></thead>
+    <tbody>
+      {% for account, doctor in accounts %}
+      <tr>
+        <td>{{ account.username }}</td>
+        <td>{{ account.role.value | capitalize }}{% if account.id != user.id %}<p class="actions"><a href="/accounts/{{ account.id }}/role" aria-label="Change the role of {{ account.username }}">Change</a></p>{% endif %}</td>
+        <td>{{ doctor or "–" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

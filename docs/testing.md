@@ -4,16 +4,16 @@
 
 | Level | Folder | Tests | What is real | What only this level finds here |
 | :--- | :--- | ---: | :--- | :--- |
-| Unit | `tests/unit` | 187 | One process, no database | Wrong limit or condition in a rule |
-| Integration | `tests/integration` | 149 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
-| End-to-end | `tests/e2e` | 4 | The built image, started with Compose | Wrong port, entry point, or missing file |
-| [UI](ui-tests.md) | `tests/ui` | 17 | The same container, with Chromium and Firefox | Wrong label, message, or navigation |
+| Unit | `tests/unit` | 225 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 171 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| End-to-end | `tests/e2e` | 5 | The built image, started with Compose | Wrong port, entry point, or missing file |
+| [UI](ui-tests.md) | `tests/ui` | 19 | The same container, with Chromium and Firefox | Wrong label, message, or navigation |
 | [Monitoring](monitoring.md#tests) | `tests/monitoring` | 6 | Prometheus and Grafana, reading that container | A dashboard query that no longer finds its metric |
 
 A check belongs to the cheapest level that can catch the mistake.
 
 - **Boundaries:** a session is valid one second before its 8 hours and invalid at
-  exactly 8 hours; a password may have 72 bytes but not 73; a working day may last one
+  exactly 8 hours; a new password may have 12 to 72 bytes, but not 11 or 73; a working day may last one
   minute but not zero; a patient may be born today but not tomorrow; a time can be
   booked until one second before it starts.
 - **Test doubles:** `authenticate` gets a stub in place of the database, and a mock
@@ -101,7 +101,7 @@ These jobs run on GitHub's computers. Only deployments use the
 
 ## Coverage gate
 
-The unit job fails below **80%** line and branch coverage; the current value is 82%.
+The unit job fails below **80%** line and branch coverage; the current value is 85%.
 It measures the modules that hold rules. Routes, seeding, and migrations are excluded
 because they need PostgreSQL and are covered by the integration tests. The gate stops
 coverage from sliding down; it does not prove that results are checked, which is what
@@ -129,6 +129,12 @@ the experiments below do.
 | A cancelled appointment still gives access to the history | Passed | **Failed** | – | Local run |
 | The CSV file contains the records of every doctor | Passed | **Failed** | – | Local run |
 | The CSV file keeps text that a spreadsheet runs as a formula | **Failed** | – | – | Local run |
+| Two administrators change roles without locking the accounts | Passed | **Failed** | – | Local run |
+| A doctor receives an account without locking it | Passed | **Failed** | – | Local run |
+| An administrator may change their own role | **Failed** | **Failed** | – | Local run |
+| The key of the account form contains the password | **Failed** | Passed | – | Local run |
+| The same account form with another password is accepted | **Failed** | **Failed** | – | Local run |
+| The account form returns the password after a mistake | Passed | **Failed** | – | Local run |
 | Phone field renamed in the patient form but not in the rules | Passed | **Failed** | **Failed** | Local run |
 | Login error message reworded | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52342698155) |
 
@@ -149,7 +155,7 @@ What the experiments show:
 ## User stories and their tests
 
 A dash means that no test of that kind is planned: the levels below already cover the
-story. US-01 to US-08 and US-13 are implemented; the rest is the plan from the
+story. US-01 to US-08, US-10, and US-13 are implemented; the rest is the plan from the
 [README](../README.md#62-task-decomposition-for-top-stories).
 
 | Story | Unit | Integration | E2E and UI | Manual | State |
@@ -163,7 +169,7 @@ story. US-01 to US-08 and US-13 are implemented; the rest is the plan from the
 | US-07 Review history | – (the rule is a permission) | Records of every doctor, own patients only, 401, 403, 404 | Read it after recording, over HTTP and in two browsers | History screen | **Done** |
 | US-08 Export CSV | Header, row format, line breaks, formulas | Only own records, all of them, 401, 403 | Download, over HTTP and in two browsers | Download and contents | **Done** |
 | US-09 Edit patient | Required fields | Saved change, 403 | – | Form | Planned |
-| US-10 Manage accounts | Valid roles, password length | Created account can log in, 403 | – | Form | Planned |
+| US-10 Manage accounts | Roles, username, password length, typed twice, role that cannot change | Created account can log in, repeated username, password never returned, role changed during a session, two people at the same moment, 401, 403, 404 | Two new doctors read only about their own patients, over HTTP; create one and log in, change a role, in two browsers | Form and messages | **Done** |
 | US-11 View schedule | – (the rule is a query) | Own appointments of the day | – | Empty day | Planned |
 | US-12 Doctor cancels or reschedules | Allowed status changes | Own appointments only | – | Confirmation | Planned |
 | US-13 Receptionist reschedules or cancels | Which ones can still change, required fields | New time and doctor, slot free again, 409, two people at the same moment, form sent twice, 401, 403, 404 | Move to another day, then cancel, in two browsers | Confirmation and messages | **Done** |
@@ -177,7 +183,7 @@ story. US-01 to US-08 and US-13 are implemented; the rest is the plan from the
 | US-21 Audit log | – (the rule is a query) | Every change recorded, 403 | – | Readable entries | Planned |
 
 The health endpoint (NFR-07) has 3 unit, 3 integration, and 1 end-to-end test.
-Sending the same form twice ([issue 170](ui-tests.md#the-bug-they-found)) has 3 unit, 10
+Sending the same form twice ([issue 170](ui-tests.md#the-bug-they-found)) has 3 unit, 12
 integration, and 1 UI test. The metrics have 12 unit tests.
 
 ## Manual test: login (T-01.7)
@@ -298,3 +304,22 @@ Run on 2 January 2027 in the same way as the previous ones.
 The contents of the file were read directly, because the computer has no Excel. The file uses
 commas. Where the system separates lists with semicolons, as in Croatia, Excel shows a
 double-clicked file in one column: open it with **Data**, **From Text/CSV**.
+
+## Manual test: accounts and roles (T-10.3)
+
+Run on 2 January 2027 in the same way as the previous ones.
+
+| Step | Expected | Result |
+| :--- | :--- | :--- |
+| As an administrator, open "Accounts" | Every account with its role and its doctor; no "Change" next to the own one | Pass |
+| Send the empty form | The browser marks the username; nothing is sent | Pass |
+| Send "marić", no role, and the password "short", without the browser's own check | One message under each; the username stays and the password fields are empty | Pass |
+| Use the username "Doctor" | "Another account already has this username" | Pass |
+| Create "Ivan.Maric" as a doctor | "ivan.maric can log in as doctor", and a link to choose the doctor | Pass |
+| Log in as "IVAN.MARIC" on another computer | The doctor's dashboard | Pass |
+| Change the role to receptionist | "ivan.maric now works as receptionist" | Pass |
+| Open "Consultations" on the other computer, without logging in again | 403; the start page is the receptionist's dashboard | Pass |
+| Open the role of the own account by its address | "This role cannot be changed. It is your own account" | Pass |
+| Change the role of an account that a doctor uses | "This role cannot be changed", with the name of the doctor | Pass |
+| As a receptionist, open "/accounts" | "Your role does not have access to this page", 403 | Pass |
+| Repeat at 375 pixels | No horizontal scrolling of the page | Pass |

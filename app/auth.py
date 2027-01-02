@@ -34,8 +34,13 @@ def _unknown_user_hash() -> str:
     return hash_password(secrets.token_hex())
 
 
+def normalise_username(value: str) -> str:
+    """Capitals do not matter, because a phone starts a word with one."""
+    return value.strip().lower()
+
+
 def authenticate(db: Session, username: str, password: str) -> User | None:
-    user = db.scalar(select(User).where(User.username == username))
+    user = db.scalar(select(User).where(User.username == normalise_username(username)))
     # Hash even for an unknown user, so response time does not reveal which names exist.
     password_hash = user.password_hash if user else _unknown_user_hash()
     password_matches = verify_password(password, password_hash)

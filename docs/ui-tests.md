@@ -1,6 +1,6 @@
 # UI tests (Lab 12)
 
-Seven user stories, tested in Chromium and Firefox against the container that the pipeline
+Eight user stories, tested in Chromium and Firefox against the container that the pipeline
 publishes. The plan of the first three was written before the tests.
 
 ## Plan
@@ -45,6 +45,13 @@ A new patient has an appointment today with a new doctor, who gets the account `
 
 An administrator also chooses the account of a doctor in `test_register_doctor.py`.
 
+### US-10 Manage accounts
+
+| Scenario | Before it starts | Main locators | It passes when |
+| :--- | :--- | :--- | :--- |
+| Create an account with a mistake, correct it, and use it *(smoke)* | Administrator | Labels "Username", "Role", "Password", and "Repeat the password"; button "Create account" | The message appears and the password fields are empty; the corrected account opens the dashboard of its role |
+| Change the role of an account | Administrator; a new account, prepared over HTTP | Link "Change the role of …"; button "Save role" | The status message and the row show the new role, and the own account has no link |
+
 ### US-13 Change or cancel an appointment
 
 | Scenario | Before it starts | Main locators | It passes when |
@@ -61,7 +68,7 @@ Firefox stays on the form. A 503 answer looks the same in both.
 | :--- | :--- |
 | `pages.py` | Page objects: the locators and actions of each page. What a test expects stays in the test |
 | `conftest.py` | Fixtures: one login per role, opened pages, prepared records |
-| `records.py` | Doctors, patients, and appointments created over HTTP, without clicking |
+| `records.py` | Accounts, doctors, patients, and appointments created over HTTP, without clicking |
 | `test_*.py` | One file per story. US-06 to US-08 share one. US-02 and US-03 keep the test they already had |
 
 - **One login per role.** `@pytest.mark.signed_in_as("receptionist")` starts the browser with
@@ -104,8 +111,8 @@ create records.
 The image job runs them after starting the container and before publishing the image, so a
 failure stops the publication:
 
-1. **Smoke tests,** 4 in each browser. If the main paths are broken, the job ends here.
-2. **The other 13,** in each browser.
+1. **Smoke tests,** 5 in each browser. If the main paths are broken, the job ends here.
+2. **The other 14,** in each browser.
 
 They run on GitHub's computers, not on the [self-hosted runner](self-hosted-runner.md), which
 only deploys. The artifact `e2e-reports` holds `ui-smoke.html`, `ui.html`, and a screenshot

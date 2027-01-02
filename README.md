@@ -50,7 +50,7 @@ The system implements functional capabilities organized across six core domain g
 #### Group 5: Authentication
 
 - **FR-14 (User Authentication):** The system shall require all users to authenticate with credentials (username/email and password) before accessing any protected feature or route.
-- **FR-15 (Role Differentiation):** The system shall authenticate and distinguish between three separate staff roles: Receptionist, Doctor, and Administrator.
+- **FR-15 (Role Differentiation):** The system shall authenticate and distinguish between three separate staff roles: Receptionist, Doctor, and Administrator. An administrator creates each account with its role and can change the role later, except their own, so an administrator always remains, and that of an account that a doctor uses. A new role counts from the next request on.
 
 #### Group 6: Access and Data Export
 
@@ -602,7 +602,7 @@ docker compose up -d --build --wait
 
 Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `administrator` with the password in `SEED_PASSWORD`. Compose creates the tables and these demonstration accounts before the application starts. An administrator can register doctors with their specialisation and weekly hours; receptionists and administrators can register patients, and book, change, or cancel appointments.
 
-Doctors record consultations, read the history of their patients, and download their records as CSV. For that, an administrator first links the account `doctor` to a registered doctor: **Doctors**, then **Choose** in the column **Login account**.
+Doctors record consultations, read the history of their patients, and download their records as CSV. Each doctor needs an account for that. An administrator creates it in **Accounts** and links it to the registered doctor: **Doctors**, then **Choose** in the column **Login account**.
 
 The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
 
@@ -779,6 +779,6 @@ The cost is accepted: no requirement asks for Safari, and Playwright's Firefox i
 
 ### 16.5 In the pipeline
 
-The 17 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports, and [UI tests](./docs/ui-tests.md#in-the-pipeline) shows one of them.
+The 19 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports, and [UI tests](./docs/ui-tests.md#in-the-pipeline) shows one of them.
 
 ![Successful run of the pipeline: lint and unit tests, integration tests, image and end-to-end tests, and deployment to the test environment, with three report artifacts](./docs/images/successful-run.jpg)

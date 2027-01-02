@@ -34,6 +34,7 @@ templates.env.globals["TOOLS"] = {
         "/appointments": "Appointments",
         "/patients": "Patients",
         "/doctors": "Doctors",
+        "/accounts": "Accounts",
     },
     Role.RECEPTIONIST: {"/appointments": "Appointments", "/patients": "Patients"},
     Role.DOCTOR: {"/consultations": "Consultations"},

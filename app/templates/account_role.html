@@ -1,0 +1,23 @@
+{% extends "staff.html" %}
+{% import "fields.html" as fields %}
+{% block title %}Change role{% endblock %}
+{% block content %}
+{% if obstacle %}
+<div class="card">
+  <h1>This role cannot be changed</h1>
+  <p><strong>{{ account.username }}</strong>, {{ account.role.value }}</p>
+  <p role="alert">{{ obstacle }}.</p>
+  <p class="actions"><a href="/accounts">Back to the accounts</a></p>
+</div>
+{% else %}
+<form class="card" method="post" action="/accounts/{{ account.id }}/role">
+  <h1>Change role</h1>
+  <p><strong>{{ account.username }}</strong></p>
+  <p>The new role counts at once, even if the person is logged in now.</p>
+  {{ fields.summary(errors) }}
+  {{ fields.choice("role", "Role", roles, form, errors) }}
+  <button>Save role</button>
+  <p class="actions"><a href="/accounts">Back to the accounts</a></p>
+</form>
+{% endif %}
+{% endblock %}

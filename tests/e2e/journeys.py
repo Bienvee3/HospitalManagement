@@ -14,8 +14,9 @@ BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
 
 
 @contextmanager
-def log_in(username):
-    credentials = {"username": username, "password": os.environ["SEED_PASSWORD"]}
+def log_in(username, password=None):
+    """Without a password, it is a demonstration account."""
+    credentials = {"username": username, "password": password or os.environ["SEED_PASSWORD"]}
     with httpx2.Client(base_url=BASE_URL, timeout=10) as client:
         client.post("/login", data=credentials)
         yield client
@@ -38,6 +39,13 @@ def register_doctor(administrator, start="08:00", end="14:00"):
     for weekday in range(7):
         form |= {f"starts_at_{weekday}": start, f"ends_at_{weekday}": end}
     return new_id(administrator.post("/doctors", data=form))
+
+
+def create_account(administrator, role):
+    username, password = f"journey-{uuid4().hex}", uuid4().hex
+    form = {"username": username, "role": role, "password": password, "repeated": password}
+    assert administrator.post("/accounts", data=form).status_code == 303
+    return username, password
 
 
 def link_account(administrator, doctor_id, username="doctor"):

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.auth import get_now
 from app.database import get_engine
 from app.main import app
-from app.models import Appointment, AvailabilityWindow, Doctor, Patient, Role
+from app.models import Appointment, AvailabilityWindow, Doctor, Patient, Role, User
 from app.patients import read_details, register_patient
 
 PATIENT = {
@@ -62,7 +62,14 @@ def appointment_form(unique):
     return page, "/appointments", Appointment, form | {"time": "10:00", "reason": "Chest pain"}
 
 
-@pytest.fixture(params=["patient_form", "doctor_form", "appointment_form"])
+@pytest.fixture
+def account_form(unique):
+    password = "correct horse battery"
+    form = {"username": unique, "role": "doctor", "password": password, "repeated": password}
+    return "/accounts/new", "/accounts", User, form
+
+
+@pytest.fixture(params=["patient_form", "doctor_form", "appointment_form", "account_form"])
 def case(request, client, make_user, log_in):
     form = request.getfixturevalue(request.param)  # first, because one of them sets the clock
     log_in(make_user(Role.ADMINISTRATOR))
