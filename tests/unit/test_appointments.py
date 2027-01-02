@@ -7,10 +7,13 @@ from app.appointments import (
     FILTER_MESSAGES,
     MESSAGES,
     CalendarFilter,
+    NotChangeable,
+    Outdated,
     can_change,
     free_slots,
     read_booking,
     read_change,
+    require_change,
     to_hospital_time,
     to_utc,
     version_of,
@@ -115,6 +118,16 @@ def test_the_version_tells_another_time_or_doctor_but_not_another_time_zone():
     assert version_of(appointment(starts_at=to_hospital_time(to_utc(MONDAY, time(10))))) == version
     assert version_of(appointment(starts_at=to_utc(MONDAY, time(10, 30)))) != version
     assert version_of(appointment(doctor_id=2)) != version
+
+
+def test_a_change_needs_the_latest_version_and_an_appointment_that_can_change():
+    current = appointment()
+
+    require_change(current, version_of(current), LONG_AGO)
+    with pytest.raises(Outdated):
+        require_change(current, version_of(appointment(doctor_id=2)), LONG_AGO)
+    with pytest.raises(NotChangeable):
+        require_change(current, version_of(current), current.starts_at)
 
 
 # The doctor's hours

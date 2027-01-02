@@ -124,3 +124,26 @@ class Calendar:
     def cancel(self, name: str) -> None:
         self.page.get_by_role("link", name=f"Cancel the appointment of {name}").click()
         self.page.get_by_role("button", name="Cancel appointment").click()
+
+
+class Consultations:
+    def __init__(self, page: Page):
+        self.page = page
+        self.message = page.get_by_role("status")
+        self.notes = page.get_by_label("Notes")
+        self.download = page.get_by_role("link", name="Download all as CSV")
+
+    def open(self) -> None:
+        open_from_menu(self.page, "Consultations")
+
+    def start(self, name: str) -> None:
+        self.page.get_by_role("link", name=f"Record the consultation of {name}").click()
+
+    def save(self, diagnosis: str, notes: str) -> None:
+        """The visit date stays as the form proposes it."""
+        self.page.get_by_label("Diagnosis").fill(diagnosis)
+        self.notes.fill(notes)
+        self.page.get_by_role("button", name="Save record").click()
+
+    def open_history(self, name: str) -> None:
+        self.page.get_by_role("link", name=f"Medical history of {name}").click()

@@ -5,11 +5,14 @@
 {% for doctor in doctors if doctor.id == registered %}
 <p class="success" role="status">{{ doctor.full_name }} is registered.</p>
 {% endfor %}
+{% for doctor in doctors if doctor.id == account %}
+<p class="success" role="status">{{ doctor.full_name }} {% if doctor.account %}logs in as {{ doctor.account.username }}{% else %}has no login account{% endif %}.</p>
+{% endfor %}
 <p><a class="button" href="/doctors/new">Register doctor</a></p>
 {% if doctors %}
 <div class="table">
   <table>
-    <thead><tr><th>Name</th><th>Specialisation</th><th>Contact</th><th>Availability</th></tr></thead>
+    <thead><tr><th>Name</th><th>Specialisation</th><th>Contact</th><th>Availability</th><th>Login account</th></tr></thead>
     <tbody>
       {% for doctor in doctors %}
       <tr>
@@ -17,6 +20,7 @@
         <td>{{ doctor.specialisation }}</td>
         <td>{{ doctor.phone }}<br>{{ doctor.email }}</td>
         <td class="hours">{% for hours in doctor.availability %}{{ weekdays[hours.weekday] }} {{ hours.starts_at.strftime("%H:%M") }}–{{ hours.ends_at.strftime("%H:%M") }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+        <td>{{ doctor.account.username if doctor.account else "–" }}<p class="actions"><a href="/doctors/{{ doctor.id }}/account" aria-label="{{ "Change" if doctor.account else "Choose" }} the account of {{ doctor.full_name }}">{{ "Change" if doctor.account else "Choose" }}</a></p></td>
       </tr>
       {% endfor %}
     </tbody>

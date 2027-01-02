@@ -44,8 +44,8 @@ The system implements functional capabilities organized across six core domain g
 
 #### Group 4: Medical Records
 
-- **FR-12 (Clinical Entry Recording):** The system shall allow doctors to record clinical notes, visit dates, and medical diagnoses following or during an appointment.
-- **FR-13 (Medical Record Retention & Access):** The system shall permanently retain medical records and restrict read access strictly to authorized clinical personnel.
+- **FR-12 (Clinical Entry Recording):** The system shall allow doctors to record clinical notes, visit dates, and medical diagnoses following or during an appointment. A consultation can be recorded from the day of its appointment on, only by the assigned doctor, and recording it completes the appointment.
+- **FR-13 (Medical Record Retention & Access):** The system shall permanently retain medical records and restrict read access strictly to authorized clinical personnel. A record cannot be changed or deleted. A doctor reads the complete history, written by any doctor, of every patient who has an appointment with them that was not cancelled.
 
 #### Group 5: Authentication
 
@@ -55,7 +55,7 @@ The system implements functional capabilities organized across six core domain g
 #### Group 6: Access and Data Export
 
 - **FR-16 (Role-Based Route Restriction):** The system shall enforce server-side and client-side authorization ensuring users only reach functions permitted by their assigned role.
-- **FR-17 (Clinical Data Export):** The system shall allow doctors to export authorized clinical consultation and diagnosis summaries as a downloadable CSV report.
+- **FR-17 (Clinical Data Export):** The system shall allow doctors to export authorized clinical consultation and diagnosis summaries as a downloadable CSV report. It contains only the consultations of that doctor.
 
 ---
 
@@ -602,6 +602,8 @@ docker compose up -d --build --wait
 
 Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `administrator` with the password in `SEED_PASSWORD`. Compose creates the tables and these demonstration accounts before the application starts. An administrator can register doctors with their specialisation and weekly hours; receptionists and administrators can register patients, and book, change, or cancel appointments.
 
+Doctors record consultations, read the history of their patients, and download their records as CSV. For that, an administrator first links the account `doctor` to a registered doctor: **Doctors**, then **Choose** in the column **Login account**.
+
 The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
 
 Lint and unit tests run with `docker build --target test .`. GitHub Actions runs them on every pull request, followed by integration tests and end-to-end tests against the built image; `main` accepts a merge only when all three jobs pass. Test levels, commands, and evidence are in [Testing and continuous integration](./docs/testing.md); the browser tests have [their own page](./docs/ui-tests.md).
@@ -777,6 +779,6 @@ The cost is accepted: no requirement asks for Safari, and Playwright's Firefox i
 
 ### 16.5 In the pipeline
 
-The 14 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports, and [UI tests](./docs/ui-tests.md#in-the-pipeline) shows one of them.
+The 17 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports, and [UI tests](./docs/ui-tests.md#in-the-pipeline) shows one of them.
 
 ![Successful run of the pipeline: lint and unit tests, integration tests, image and end-to-end tests, and deployment to the test environment, with three report artifacts](./docs/images/successful-run.jpg)

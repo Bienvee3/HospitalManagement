@@ -2,7 +2,7 @@
 {% block account %}
 <nav aria-label="Main">
   <a href="/">Dashboard</a>
-  {% for path, name in TOOLS.get(user.role, {}).items() %}<a href="{{ path }}">{{ name }}</a>{% endfor %}
+  {% for path, name in TOOLS[user.role].items() %}<a href="{{ path }}">{{ name }}</a>{% endfor %}
 </nav>
 <form method="post" action="/logout">
   <span>Signed in as {{ user.username }}</span>

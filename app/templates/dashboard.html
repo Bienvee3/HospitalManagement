@@ -2,11 +2,7 @@
 {% block title %}{{ user.role.value | capitalize }} dashboard{% endblock %}
 {% block content %}
 <h1>{{ user.role.value | capitalize }} dashboard</h1>
-{% if user.role in TOOLS %}
 <ul>
   {% for path, name in TOOLS[user.role].items() %}<li><a href="{{ path }}">{{ name }}</a></li>{% endfor %}
 </ul>
-{% else %}
-<p>No tools are available for this role yet.</p>
-{% endif %}
 {% endblock %}

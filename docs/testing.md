@@ -4,10 +4,10 @@
 
 | Level | Folder | Tests | What is real | What only this level finds here |
 | :--- | :--- | ---: | :--- | :--- |
-| Unit | `tests/unit` | 155 | One process, no database | Wrong limit or condition in a rule |
-| Integration | `tests/integration` | 124 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
-| End-to-end | `tests/e2e` | 3 | The built image, started with Compose | Wrong port, entry point, or missing file |
-| [UI](ui-tests.md) | `tests/ui` | 14 | The same container, with Chromium and Firefox | Wrong label, message, or navigation |
+| Unit | `tests/unit` | 187 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 149 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| End-to-end | `tests/e2e` | 4 | The built image, started with Compose | Wrong port, entry point, or missing file |
+| [UI](ui-tests.md) | `tests/ui` | 17 | The same container, with Chromium and Firefox | Wrong label, message, or navigation |
 | [Monitoring](monitoring.md#tests) | `tests/monitoring` | 6 | Prometheus and Grafana, reading that container | A dashboard query that no longer finds its metric |
 
 A check belongs to the cheapest level that can catch the mistake.
@@ -21,6 +21,9 @@ A check belongs to the cheapest level that can catch the mistake.
 - **Controlled clock:** the time is passed as an argument in unit tests and replaced
   through a FastAPI dependency in integration tests. No test waits. One test fixes the
   time at half past midnight in Zagreb, when the date in UTC is still the day before.
+  Tests over HTTP cannot change the clock of the container, and a consultation is recorded
+  on its day. They book the last time of today, 23:00, so after that hour three tests are
+  skipped until midnight.
 - **Independent data:** every integration test creates its own username, so the
   order of the tests does not matter.
 - **Page objects:** `tests/ui/pages.py` is the only place that knows how to find the
@@ -98,7 +101,7 @@ These jobs run on GitHub's computers. Only deployments use the
 
 ## Coverage gate
 
-The unit job fails below **80%** line and branch coverage; the current value is 81%.
+The unit job fails below **80%** line and branch coverage; the current value is 82%.
 It measures the modules that hold rules. Routes, seeding, and migrations are excluded
 because they need PostgreSQL and are covered by the integration tests. The gate stops
 coverage from sliding down; it does not prove that results are checked, which is what
@@ -121,6 +124,11 @@ the experiments below do.
 | Changing an appointment without locking its row | Passed | **Failed** | – | Local run |
 | Changing an appointment without checking that somebody else moved it | Passed | **Failed** | – | Local run |
 | Completed or started appointments may be changed | **Failed** | – | – | Local run |
+| Recording a consultation without locking its appointment | Passed | **Failed** | – | Local run |
+| A doctor may open the appointments of another doctor | Passed | **Failed** | – | Local run |
+| A cancelled appointment still gives access to the history | Passed | **Failed** | – | Local run |
+| The CSV file contains the records of every doctor | Passed | **Failed** | – | Local run |
+| The CSV file keeps text that a spreadsheet runs as a formula | **Failed** | – | – | Local run |
 | Phone field renamed in the patient form but not in the rules | Passed | **Failed** | **Failed** | Local run |
 | Login error message reworded | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52342698155) |
 
@@ -141,19 +149,19 @@ What the experiments show:
 ## User stories and their tests
 
 A dash means that no test of that kind is planned: the levels below already cover the
-story. US-01 to US-05 and US-13 are implemented; the rest is the plan from the
+story. US-01 to US-08 and US-13 are implemented; the rest is the plan from the
 [README](../README.md#62-task-decomposition-for-top-stories).
 
 | Story | Unit | Integration | E2E and UI | Manual | State |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | US-01 Log in | Hashing, credentials, session limit, role check | Login and dashboard per role, 401, 403, logout, expiry, deactivation | Login journey over HTTP; form, menu of each role, in two browsers | Error wording and empty fields | **Done** |
-| US-02 Register doctor | Required fields, formats, limits, working hours | Saved doctor, repeated email, 401, 403 | Correct the hours, then register, in two browsers | Form and specialisation picker | **Done** |
+| US-02 Register doctor | Required fields, formats, limits, working hours | Saved doctor, repeated email, login account given, taken away, and never shared, 401, 403 | Correct the hours, then register; choose the account, in two browsers | Form and specialisation picker | **Done** |
 | US-03 Register patient | Required fields, formats, limits, date of birth | Saved patient, repeated number, `/api/patients`, 401, 403 | Correct the phone, then register, in two browsers | Form and messages | **Done** |
 | US-04 Search patient | Empty and too long searches | Name, accents, word order, symbols, identifier, no result, long result, 401, 403 | Search without the accent; no result, in two browsers | Empty state and response time | **Done** |
 | US-05 Schedule appointment | Conflict rule and its boundaries, working hours, clock change in March | Database constraint, 409, two bookings at the same moment, 401, 403 | Book, then clash, over HTTP; a slot taken meanwhile, a server error, and a second click, in two browsers | Messages and empty states | **Done** |
-| US-06 Record diagnosis | Required fields | Only the assigned doctor | Record a note | Entry screen | Planned |
-| US-07 Review history | – (the rule is a permission) | Own patients only, 403 | – | History screen | Planned |
-| US-08 Export CSV | Row format | Only own records, 403 | Download | Opens in Excel | Planned |
+| US-06 Record diagnosis | Required fields, visit date, day from which it can be recorded, only the assigned doctor | Record with its author, appointment completed, form sent twice, never replaced, cancelled at the same moment, 401, 403, 404 | From the booking to the record, over HTTP; record, and correct without losing the notes, in two browsers | Entry screen | **Done** |
+| US-07 Review history | – (the rule is a permission) | Records of every doctor, own patients only, 401, 403, 404 | Read it after recording, over HTTP and in two browsers | History screen | **Done** |
+| US-08 Export CSV | Header, row format, line breaks, formulas | Only own records, all of them, 401, 403 | Download, over HTTP and in two browsers | Download and contents | **Done** |
 | US-09 Edit patient | Required fields | Saved change, 403 | – | Form | Planned |
 | US-10 Manage accounts | Valid roles, password length | Created account can log in, 403 | – | Form | Planned |
 | US-11 View schedule | – (the rule is a query) | Own appointments of the day | – | Empty day | Planned |
@@ -265,3 +273,28 @@ Run on 2 January 2027 in the same way as the previous ones.
 | Choose "Cancel" and confirm with the keyboard | "Ivan Marić is no longer booked", status `Cancelled`, without links | Pass |
 | Open the address of the cancellation again | "This appointment cannot be changed. It is cancelled." | Pass |
 | Repeat at 375 pixels | No horizontal scrolling of the page; the links are visible without moving the table | Pass |
+
+## Manual test: consultations, history, and CSV (T-06.5, T-07.4, T-08.4)
+
+Run on 2 January 2027 in the same way as the previous ones.
+
+| Step | Expected | Result |
+| :--- | :--- | :--- |
+| Log in as a doctor whose account is not linked | "Your account is not linked to a doctor yet" and what to do | Pass |
+| As an administrator, open the account of a doctor while another one uses it | It is not offered; "Every doctor account is already in use" | Pass |
+| Free it and choose it | "Ana Horvat logs in as doctor", and the name in the list | Pass |
+| As the doctor, open "Consultations" | Today's appointments of that doctor, from early to late; an appointment of another day or doctor is missing | Pass |
+| Choose "Record" | The patient, the reason, and the visit date already filled in | Pass |
+| Open the medical history from the form | It opens in another tab, with the record of another doctor | Pass |
+| Save the empty form | The browser marks the diagnosis; nothing is sent | Pass |
+| Send a visit date of tomorrow and no diagnosis, without the browser's own check | One message under each; the notes keep their lines | Pass |
+| Correct them and save | "The consultation of Ivan Marić is recorded"; the appointment leaves the first table | Pass |
+| Open the address of the form again | "This consultation cannot be recorded. It is already recorded." | Pass |
+| Open the form of an appointment in three days | "It can be recorded from the day of the appointment on" | Pass |
+| Download the CSV file | `consultations-2027-01-02.csv` with the header and one row; "Marić" and the line breaks are right, and `=Angina` starts with an apostrophe | Pass |
+| As a receptionist, open the form and the file | "Your role does not have access to this page", 403 | Pass |
+| Repeat at 375 pixels | No horizontal scrolling of the page; the links are visible without moving the tables | Pass |
+
+The contents of the file were read directly, because the computer has no Excel. The file uses
+commas. Where the system separates lists with semicolons, as in Croatia, Excel shows a
+double-clicked file in one column: open it with **Data**, **From Text/CSV**.

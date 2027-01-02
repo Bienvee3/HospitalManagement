@@ -1,8 +1,13 @@
-from datetime import date, timedelta
+import re
+from datetime import date, datetime, timedelta
 from typing import NamedTuple
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
+import pytest
 from playwright.sync_api import APIRequestContext, APIResponse
+
+LAST_SLOT = "23:00"
 
 
 class Record(NamedTuple):
@@ -24,7 +29,7 @@ class Records:
     def __init__(self, http: APIRequestContext):
         self.http = http
 
-    def doctor(self) -> Record:
+    def doctor(self, ends_at: str = "14:00") -> Record:
         """A doctor who works every day, so any date can be booked."""
         name = f"Doctor {uuid4().hex}"
         form = {
@@ -34,8 +39,18 @@ class Records:
             "email": f"{uuid4().hex}@example.com",
         }
         for weekday in range(7):
-            form |= {f"starts_at_{weekday}": "08:00", f"ends_at_{weekday}": "14:00"}
+            form |= {f"starts_at_{weekday}": "08:00", f"ends_at_{weekday}": ends_at}
         return Record(new_id(self.http.post("/doctors", form=form)), name)
+
+    def free_account(self, username: str = "doctor") -> None:
+        """Earlier tests gave the demonstration account to another doctor."""
+        page = self.http.get("/doctors").text()
+        if holder := re.search(rf'<td>{username}<p [^>]*><a href="(/doctors/\d+/account)"', page):
+            self.http.post(holder[1], form={"username": ""})
+
+    def link_account(self, doctor: Record, username: str = "doctor") -> None:
+        self.free_account(username)
+        self.http.post(f"/doctors/{doctor.id}/account", form={"username": username})
 
     def patient(self, name: str = "Patient") -> Record:
         name += uuid4().hex
@@ -54,3 +69,11 @@ class Records:
 
 def next_week(days_later: int = 0) -> str:
     return str(date.today() + timedelta(days=7 + days_later))
+
+
+def today_if_bookable() -> str:
+    """A consultation is recorded on its day, so its appointment has to be later today."""
+    now = datetime.now(ZoneInfo("Europe/Zagreb"))
+    if now.hour == 23:
+        pytest.skip(f"The last appointment of today, at {LAST_SLOT}, can no longer be booked")
+    return str(now.date())

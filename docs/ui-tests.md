@@ -1,6 +1,6 @@
 # UI tests (Lab 12)
 
-Four user stories, tested in Chromium and Firefox against the container that the pipeline
+Seven user stories, tested in Chromium and Firefox against the container that the pipeline
 publishes. The plan of the first three was written before the tests.
 
 ## Plan
@@ -34,6 +34,17 @@ A new doctor who works every day and a new patient are prepared over HTTP.
 | The server fails while booking | The same; the test answers 503 in its place | The filled fields | After going back, nothing has to be typed again, and one appointment is booked |
 | The server is slow and the user clicks twice | The same; the test holds the first answer | The status message | The page confirms the appointment, because it was booked |
 
+### US-06 to US-08 Record, review, and export a consultation
+
+A new patient has an appointment today with a new doctor, who gets the account `doctor`.
+
+| Scenario | Before it starts | Main locators | It passes when |
+| :--- | :--- | :--- | :--- |
+| Record it, download the file, and read the history *(smoke)* | Doctor | Links "Record the consultation of …" and "Medical history of …"; labels "Diagnosis" and "Notes"; the download | The status message names the patient, the file contains them, and the history has one record |
+| Forget the diagnosis | Doctor | The message under the field; label "Notes" | The message appears and the notes keep their lines |
+
+An administrator also chooses the account of a doctor in `test_register_doctor.py`.
+
 ### US-13 Change or cancel an appointment
 
 | Scenario | Before it starts | Main locators | It passes when |
@@ -51,7 +62,7 @@ Firefox stays on the form. A 503 answer looks the same in both.
 | `pages.py` | Page objects: the locators and actions of each page. What a test expects stays in the test |
 | `conftest.py` | Fixtures: one login per role, opened pages, prepared records |
 | `records.py` | Doctors, patients, and appointments created over HTTP, without clicking |
-| `test_*.py` | One file per story. US-02 and US-03 keep the test they already had |
+| `test_*.py` | One file per story. US-06 to US-08 share one. US-02 and US-03 keep the test they already had |
 
 - **One login per role.** `@pytest.mark.signed_in_as("receptionist")` starts the browser with
   a saved session. The first test that needs a role logs in through the form; the others
@@ -93,8 +104,8 @@ create records.
 The image job runs them after starting the container and before publishing the image, so a
 failure stops the publication:
 
-1. **Smoke tests,** 3 in each browser. If the main paths are broken, the job ends here.
-2. **The other 11,** in each browser.
+1. **Smoke tests,** 4 in each browser. If the main paths are broken, the job ends here.
+2. **The other 13,** in each browser.
 
 They run on GitHub's computers, not on the [self-hosted runner](self-hosted-runner.md), which
 only deploys. The artifact `e2e-reports` holds `ui-smoke.html`, `ui.html`, and a screenshot

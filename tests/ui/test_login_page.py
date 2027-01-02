@@ -37,7 +37,7 @@ def test_a_visitor_is_taken_from_a_protected_page_to_the_login_form(page: Page):
         for role, menu in {
             "receptionist": ["Dashboard", "Appointments", "Patients"],
             "administrator": ["Dashboard", "Appointments", "Patients", "Doctors"],
-            "doctor": ["Dashboard"],
+            "doctor": ["Dashboard", "Consultations"],
         }.items()
     ],
 )
