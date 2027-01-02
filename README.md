@@ -438,6 +438,7 @@ Each remaining story has three sub-issues on the board: `T-XX.1` (implementation
 | **T-P.8** | Deployment from the pipeline, with approval for production | Pipeline | T-P.7 |
 | **T-P.9** | Self-hosted runner for the deployments | Pipeline | T-P.8 |
 | **T-P.10** | [Report](#16-browser-automation-report) comparing browser automation tools | Report | T-P.3 |
+| **T-P.11** | Evidence of the pipeline: reports in every release and a log of every deployment | Pipeline | T-P.3, T-P.6, T-P.8 |
 
 ---
 
@@ -635,7 +636,9 @@ Without CI, checking all of that would depend on one person remembering to run e
 
 ### 13.3 Cost and limits
 
-CI needs maintenance and adds a few minutes to each change. It only finds what a test or a scan looks for: when all jobs pass, the known rules hold, but the application may still contain errors. That is why the tests themselves were checked by [breaking the code on purpose](./docs/testing.md#breaking-the-code-on-purpose). These jobs run on GitHub's computers, and the deployments on a [self-hosted runner](./docs/self-hosted-runner.md).
+CI needs maintenance and adds a few minutes to each change. It only finds what a test or a scan looks for: when all jobs pass, the known rules hold, but the application may still contain errors. That is why the tests themselves were checked by [breaking the code on purpose](./docs/testing.md#breaking-the-code-on-purpose).
+
+**Where the jobs run.** Build, tests, and packaging run on GitHub's computers, and the deployments on the project's own [self-hosted runner](./docs/self-hosted-runner.md). The repository is public, so anyone can open a pull request, and CI runs the code it contains. The self-hosted runner can use Docker, which is access to the whole computer and to the deployed application; on GitHub's side, every job gets a clean computer that is deleted afterwards. The deployment is the part that needs the project's computer: GitHub cannot reach it from outside, and the application has to stay running there. The cost is that deployments wait while that computer is off.
 
 ### 13.4 Versioning strategy
 
@@ -673,6 +676,16 @@ The strategy is **regular deployment**: stop the old version, start the new one.
 Blue-green would remove the interruption at the cost of a proxy and a second copy of the application. The reasons, the steps, the rollback rule for the database, and who decides are in [Deployment](./docs/deployment.md).
 
 The pipeline runs the same script. Every merge into `main` is deployed to `test`; a release tag waits for the owner's approval and is then deployed to `production`; a pull request is never deployed. The deployments run on the project's own computer through a [self-hosted runner](./docs/self-hosted-runner.md), so the application stays available. The jobs, the secrets, and the steps to release and roll back are in [Pipeline](./docs/pipeline.md).
+
+What the pipeline delivers:
+
+| Artifact | Where | Kept |
+| :--- | :--- | :--- |
+| Container image, built once and tested | [GHCR](https://github.com/Bienvee3/HospitalManagement/pkgs/container/hospitalmanagement) | Always |
+| Release notes with the digest of the image | [GitHub Releases](https://github.com/Bienvee3/HospitalManagement/releases) | Always |
+| Test, coverage, and scan reports, and container logs of the tested image | `reports-<version>.zip` in each release since `0.6.0` | Always |
+| The same reports for every pull request and merge | Artifacts of the CI run | 90 days |
+| Log of each deployment and what was running afterwards | Artifact `deployment-log` | 90 days |
 
 ---
 
@@ -764,4 +777,6 @@ The cost is accepted: no requirement asks for Safari, and Playwright's Firefox i
 
 ### 16.5 In the pipeline
 
-The 13 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports.
+The 13 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports, and [UI tests](./docs/ui-tests.md#in-the-pipeline) shows one of them.
+
+![Successful run of the pipeline: lint and unit tests, integration tests, image and end-to-end tests, and deployment to the test environment, with three report artifacts](./docs/images/successful-run.jpg)
