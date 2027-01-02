@@ -47,7 +47,7 @@ class Submitted:
     submission: Mapped[str | None] = mapped_column(String(64), unique=True)
 
 
-class User(Base):
+class User(Submitted, Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)

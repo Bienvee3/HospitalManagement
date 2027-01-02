@@ -6,7 +6,7 @@ from datetime import datetime, time
 from typing import Annotated, Self
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -99,27 +99,32 @@ class AccountNotFree(Exception):
     """No active doctor account has this name, or another doctor uses it."""
 
 
-def available_accounts(db: Session, doctor: Doctor) -> list[User]:
+def select_available(doctor: Doctor) -> Select[tuple[User]]:
     """The accounts that nobody uses, and the doctor's own."""
-    return list(
-        db.scalars(
-            select(User)
-            .outerjoin(Doctor, Doctor.user_id == User.id)
-            .where(
-                User.role == Role.DOCTOR,
-                User.is_active,
-                (Doctor.id.is_(None)) | (Doctor.id == doctor.id),
-            )
-            .order_by(User.username)
+    return (
+        select(User)
+        .outerjoin(Doctor, Doctor.user_id == User.id)
+        .where(
+            User.role == Role.DOCTOR,
+            User.is_active,
+            (Doctor.id.is_(None)) | (Doctor.id == doctor.id),
         )
+        .order_by(User.username)
     )
+
+
+def available_accounts(db: Session, doctor: Doctor) -> list[User]:
+    return list(db.scalars(select_available(doctor)))
 
 
 def link_account(db: Session, doctor: Doctor, username: str) -> None:
     """Give the doctor an account, or take it away if the name is empty."""
     accounts = {user.username: user.id for user in available_accounts(db, doctor)}
-    if username and username not in accounts:
-        raise AccountNotFree
+    if username:
+        # Locked, so its role cannot change before the doctor has it.
+        chosen = select_available(doctor).where(User.id == accounts.get(username))
+        if db.scalar(chosen.with_for_update(of=User)) is None:
+            raise AccountNotFree
     doctor.user_id = accounts.get(username)
     try:
         db.commit()

@@ -42,6 +42,12 @@ class Records:
             form |= {f"starts_at_{weekday}": "08:00", f"ends_at_{weekday}": ends_at}
         return Record(new_id(self.http.post("/doctors", form=form)), name)
 
+    def account(self, role: str) -> str:
+        username, password = f"ui-{uuid4().hex}", uuid4().hex
+        form = {"username": username, "role": role, "password": password, "repeated": password}
+        self.http.post("/accounts", form=form)
+        return username
+
     def free_account(self, username: str = "doctor") -> None:
         """Earlier tests gave the demonstration account to another doctor."""
         page = self.http.get("/doctors").text()

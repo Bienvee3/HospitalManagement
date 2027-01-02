@@ -36,7 +36,7 @@ def test_a_visitor_is_taken_from_a_protected_page_to_the_login_form(page: Page):
         pytest.param(menu, id=role, marks=pytest.mark.signed_in_as(role))
         for role, menu in {
             "receptionist": ["Dashboard", "Appointments", "Patients"],
-            "administrator": ["Dashboard", "Appointments", "Patients", "Doctors"],
+            "administrator": ["Dashboard", "Appointments", "Patients", "Doctors", "Accounts"],
             "doctor": ["Dashboard", "Consultations"],
         }.items()
     ],

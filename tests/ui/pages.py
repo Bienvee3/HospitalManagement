@@ -44,6 +44,34 @@ class DoctorForm:
         self.page.get_by_role("button", name="Register doctor").click()
 
 
+class Accounts:
+    def __init__(self, page: Page):
+        self.page = page
+        self.message = page.get_by_role("status")
+        self.password = page.get_by_label("Password", exact=True)
+
+    def open(self) -> None:
+        open_from_menu(self.page, "Accounts")
+
+    def row(self, username: str):
+        return self.page.get_by_role("row", name=username)
+
+    def start(self, username: str, role: str) -> None:
+        self.page.get_by_role("link", name="Create account").click()
+        self.page.get_by_label("Username").fill(username)
+        self.page.get_by_label("Role").select_option(role)
+
+    def submit(self, password: str, repeated: str) -> None:
+        self.password.fill(password)
+        self.page.get_by_label("Repeat the password").fill(repeated)
+        self.page.get_by_role("button", name="Create account").click()
+
+    def change_role(self, username: str, role: str) -> None:
+        self.page.get_by_role("link", name=f"Change the role of {username}").click()
+        self.page.get_by_label("Role").select_option(role)
+        self.page.get_by_role("button", name="Save role").click()
+
+
 class PatientForm:
     def __init__(self, page: Page):
         self.page = page

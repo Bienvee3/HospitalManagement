@@ -1,0 +1,16 @@
+{% extends "staff.html" %}
+{% import "fields.html" as fields %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<form class="card" method="post" action="/accounts">
+  <h1>Create account</h1>
+  {{ fields.summary(errors) }}
+  {{ fields.form_id() }}
+  {{ fields.field("username", "Username", form, errors, maxlength=50, autocomplete="off", autocapitalize="none") }}
+  {{ fields.choice("role", "Role", roles, form, errors) }}
+  <p>The password needs at least {{ min_length }} characters. Write it down for the person now: nobody can read it later.</p>
+  {{ fields.field("password", "Password", form, errors, type="password", minlength=min_length, autocomplete="new-password") }}
+  {{ fields.field("repeated", "Repeat the password", form, errors, type="password", autocomplete="new-password") }}
+  <button>Create account</button>
+</form>
+{% endblock %}
