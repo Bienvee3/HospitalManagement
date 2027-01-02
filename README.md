@@ -683,7 +683,7 @@ What the pipeline delivers:
 | :--- | :--- | :--- |
 | Container image, built once and tested | [GHCR](https://github.com/Bienvee3/HospitalManagement/pkgs/container/hospitalmanagement) | Always |
 | Release notes with the digest of the image | [GitHub Releases](https://github.com/Bienvee3/HospitalManagement/releases) | Always |
-| Test, coverage, and scan reports, and container logs of the tested image | `reports-<version>.zip` in each release after `0.6.0` | Always |
+| Test, coverage, and scan reports, and container logs of the tested image | `reports-<version>.zip` in each release since `0.6.0` | Always |
 | The same reports for every pull request and merge | Artifacts of the CI run | 90 days |
 | Log of each deployment and what was running afterwards | Artifact `deployment-log` | 90 days |
 

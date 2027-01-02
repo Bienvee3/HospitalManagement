@@ -6,7 +6,7 @@
 | :--- | :--- | :--- |
 | Container image | `ghcr.io/bienvee3/hospitalmanagement` | It is what gets deployed. GHCR is required by the project, sits next to the code, and accepts the short-lived workflow token, so no password is stored |
 | Release notes and source | [GitHub Releases](https://github.com/Bienvee3/HospitalManagement/releases) | Generated from the merged pull requests; they include the image digest |
-| Test, coverage, and scan reports, container logs | `reports-<version>.zip` in each release after `0.6.0` | Evidence that this version was tested. It stays with the version |
+| Test, coverage, and scan reports, container logs | `reports-<version>.zip` in each release since `0.6.0` | Evidence that this version was tested. It stays with the version |
 | The same reports of every other run, deployment logs | Artifacts of each workflow run | Evidence of one run. They expire after 90 days |
 
 The project publishes no Python package: nobody installs the application as a library.
