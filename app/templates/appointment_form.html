@@ -1,10 +1,14 @@
 {% extends "staff.html" %}
 {% import "fields.html" as fields %}
-{% block title %}Book appointment{% endblock %}
+{% import "appointment.html" as details %}
+{% set title = "Change appointment" if appointment else "Book appointment" %}
+{% set path = "/appointments/%d/change" % appointment.id if appointment else "/appointments/new" %}
+{% block title %}{{ title }}{% endblock %}
 {% block content %}
 {% if not doctor %}
-<form class="card" method="get" action="/appointments/new">
-  <h1>Book appointment</h1>
+<form class="card" method="get" action="{{ path }}">
+  <h1>{{ title }}</h1>
+  {% if appointment %}{{ details.current(appointment) }}{% endif %}
   {% if doctors %}
   {{ fields.choice("doctor_id", "Doctor", doctors, form, errors) }}
   {{ fields.field("day", "Date", form, errors, type="date", min=today, max=last_day) }}
@@ -14,27 +18,28 @@
   {% endif %}
 </form>
 {% else %}
-<form class="card" method="post" action="/appointments">
-  <h1>Book appointment</h1>
+<form class="card" method="post" action="{{ path if appointment else "/appointments" }}">
+  <h1>{{ title }}</h1>
+  {% if appointment %}{{ details.current(appointment) }}<h2>New time</h2>{% endif %}
   <p><strong>{{ doctor.full_name }}</strong>, {{ doctor.specialisation }}<br>{{ day | long_date }}<br>
-    <a href="/appointments/new">Change doctor or date</a></p>
+    <a href="{{ path }}">Change doctor or date</a></p>
   {% if not times %}
   {% if errors %}<p class="error" role="alert">Nothing was saved. {{ errors.time or "Choose another date" }}.</p>{% endif %}
   <p>No free times on this day. The doctor's weekly hours are:</p>
   <ul>
     {% for hours in doctor.availability %}<li>{{ weekdays[hours.weekday] }} {{ hours.starts_at.strftime("%H:%M") }}–{{ hours.ends_at.strftime("%H:%M") }}</li>{% endfor %}
   </ul>
-  {% elif not patients %}
+  {% elif not patients and not appointment %}
   <p>No patients are registered yet. <a href="/patients/new">Register patient</a></p>
   {% else %}
-  {{ fields.summary(errors) }}
-  {{ fields.form_id() }}
+  {% if errors.version %}<p class="error" role="alert">Nothing was saved. {{ errors.version }}.</p>{% else %}{{ fields.summary(errors) }}{% endif %}
+  {% if appointment %}<input type="hidden" name="version" value="{{ appointment | version_of }}">{% else %}{{ fields.form_id() }}{% endif %}
   <input type="hidden" name="doctor_id" value="{{ doctor.id }}">
   <input type="hidden" name="day" value="{{ day }}">
   {{ fields.choice("time", "Time", times, form, errors) }}
-  {{ fields.choice("patient_id", "Patient", patients, form, errors) }}
+  {% if not appointment %}{{ fields.choice("patient_id", "Patient", patients, form, errors) }}{% endif %}
   {{ fields.field("reason", "Reason", form, errors, maxlength=200) }}
-  <button>Book appointment</button>
+  <button>{{ "Save changes" if appointment else "Book appointment" }}</button>
   {% endif %}
 </form>
 {% endif %}

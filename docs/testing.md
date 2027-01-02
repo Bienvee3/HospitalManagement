@@ -4,10 +4,10 @@
 
 | Level | Folder | Tests | What is real | What only this level finds here |
 | :--- | :--- | ---: | :--- | :--- |
-| Unit | `tests/unit` | 149 | One process, no database | Wrong limit or condition in a rule |
-| Integration | `tests/integration` | 93 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
+| Unit | `tests/unit` | 155 | One process, no database | Wrong limit or condition in a rule |
+| Integration | `tests/integration` | 124 | The application and PostgreSQL 17 | Wrong query, migration, route, cookie, or permission |
 | End-to-end | `tests/e2e` | 3 | The built image, started with Compose | Wrong port, entry point, or missing file |
-| [UI](ui-tests.md) | `tests/ui` | 13 | The same container, with Chromium and Firefox | Wrong label, message, or navigation |
+| [UI](ui-tests.md) | `tests/ui` | 14 | The same container, with Chromium and Firefox | Wrong label, message, or navigation |
 | [Monitoring](monitoring.md#tests) | `tests/monitoring` | 6 | Prometheus and Grafana, reading that container | A dashboard query that no longer finds its metric |
 
 A check belongs to the cheapest level that can catch the mistake.
@@ -98,7 +98,7 @@ These jobs run on GitHub's computers. Only deployments use the
 
 ## Coverage gate
 
-The unit job fails below **80%** line and branch coverage; the current value is 87%.
+The unit job fails below **80%** line and branch coverage; the current value is 81%.
 It measures the modules that hold rules. Routes, seeding, and migrations are excluded
 because they need PostgreSQL and are covered by the integration tests. The gate stops
 coverage from sliding down; it does not prove that results are checked, which is what
@@ -118,6 +118,9 @@ the experiments below do.
 | Unique index on doctor and time removed | Passed | **Failed** | – | Local run |
 | Patient search without `unaccent` | Passed | **Failed** | – | Local run |
 | Patient search with `LIKE` and no escaping, so `%` matches anything | Passed | **Failed** | – | Local run |
+| Changing an appointment without locking its row | Passed | **Failed** | – | Local run |
+| Changing an appointment without checking that somebody else moved it | Passed | **Failed** | – | Local run |
+| Completed or started appointments may be changed | **Failed** | – | – | Local run |
 | Phone field renamed in the patient form but not in the rules | Passed | **Failed** | **Failed** | Local run |
 | Login error message reworded | Passed | Passed | **Failed** | [Run](https://github.com/Bienvee3/HospitalManagement/actions/runs/52342698155) |
 
@@ -138,7 +141,7 @@ What the experiments show:
 ## User stories and their tests
 
 A dash means that no test of that kind is planned: the levels below already cover the
-story. US-01 to US-05 are implemented; the rest is the plan from the
+story. US-01 to US-05 and US-13 are implemented; the rest is the plan from the
 [README](../README.md#62-task-decomposition-for-top-stories).
 
 | Story | Unit | Integration | E2E and UI | Manual | State |
@@ -155,7 +158,7 @@ story. US-01 to US-05 are implemented; the rest is the plan from the
 | US-10 Manage accounts | Valid roles, password length | Created account can log in, 403 | – | Form | Planned |
 | US-11 View schedule | – (the rule is a query) | Own appointments of the day | – | Empty day | Planned |
 | US-12 Doctor cancels or reschedules | Allowed status changes | Own appointments only | – | Confirmation | Planned |
-| US-13 Receptionist reschedules or cancels | Conflict rule on the new time | Slot becomes free again | – | Confirmation | Planned |
+| US-13 Receptionist reschedules or cancels | Which ones can still change, required fields | New time and doctor, slot free again, 409, two people at the same moment, form sent twice, 401, 403, 404 | Move to another day, then cancel, in two browsers | Confirmation and messages | **Done** |
 | US-14 Track status | Allowed status changes | Saved status | – | Status labels | Planned |
 | US-15 Update doctor | Availability window | Saved change, 403 | – | Form | Planned |
 | US-16 Deactivate doctor | – (covered by the query) | History kept, no new bookings | – | Confirmation | Planned |
@@ -244,3 +247,21 @@ Run on 30 December 2026 in the same way as the previous ones, starting from an e
 | Choose 10:30 and submit | The doctor's calendar opens with the date, the time, and the status `Scheduled` | Pass |
 | Open the appointments as a doctor | "Your role does not have access to this page" | Pass |
 | Repeat at 375 pixels | No horizontal scrolling of the page | Pass; the menu took three lines, so it now has its own row |
+
+## Manual test: changing and cancelling an appointment (T-13.3)
+
+Run on 2 January 2027 in the same way as the previous ones.
+
+| Step | Expected | Result |
+| :--- | :--- | :--- |
+| Open the calendar of a doctor | "Change" and "Cancel" under the time of each scheduled appointment | Pass |
+| Choose "Change" | The patient, the doctor, and the time as they are now; doctor and date are already filled in | Pass |
+| Send a date in 2020, without the browser's own check | "Choose a date from today to one year ahead" | Pass |
+| Show the free times | Its own time, 10:00, is selected; 10:30, of another patient, is missing | Pass |
+| Save 11:00 after somebody else has taken it | "Another appointment already has this time"; 11:00 is no longer offered | Pass |
+| Save 11:30 after somebody else has moved the appointment | "Somebody changed this appointment meanwhile"; the page shows the new time; nothing is saved | Pass |
+| Save 11:30 again | The calendar opens with "Ivan Marić is now booked with Ana Horvat", the date, and the time | Pass |
+| Choose "Cancel", then "Keep it" | A question with the details; back in the calendar, nothing has changed | Pass |
+| Choose "Cancel" and confirm with the keyboard | "Ivan Marić is no longer booked", status `Cancelled`, without links | Pass |
+| Open the address of the cancellation again | "This appointment cannot be changed. It is cancelled." | Pass |
+| Repeat at 375 pixels | No horizontal scrolling of the page; the links are visible without moving the table | Pass |

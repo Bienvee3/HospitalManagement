@@ -103,3 +103,24 @@ class BookingForm:
 
     def submit(self) -> None:
         self.button.click()
+
+
+class Calendar:
+    def __init__(self, page: Page):
+        self.page = page
+        self.message = page.get_by_role("status")
+
+    def row(self, name: str):
+        return self.page.get_by_role("row", name=name)
+
+    def change(self, name: str, day: str, time: str) -> None:
+        """The doctor and the reason stay as they are."""
+        self.page.get_by_role("link", name=f"Change the appointment of {name}").click()
+        self.page.get_by_label("Date").fill(day)
+        self.page.get_by_role("button", name="Show free times").click()
+        self.page.get_by_label("Time").select_option(time)
+        self.page.get_by_role("button", name="Save changes").click()
+
+    def cancel(self, name: str) -> None:
+        self.page.get_by_role("link", name=f"Cancel the appointment of {name}").click()
+        self.page.get_by_role("button", name="Cancel appointment").click()

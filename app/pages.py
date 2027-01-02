@@ -41,6 +41,7 @@ templates.env.globals["TOOLS"] = {
 ERROR_MESSAGES = {
     status.HTTP_401_UNAUTHORIZED: "Log in to continue",
     status.HTTP_403_FORBIDDEN: "Your role does not have access to this page",
+    status.HTTP_404_NOT_FOUND: "This page does not exist",
 }
 
 
@@ -49,7 +50,7 @@ def dashboard_path(role: Role) -> str:
 
 
 def access_error(request: Request, error: HTTPException) -> Response:
-    """Show 401 and 403 as a page. After a 401, the browser moves on to the login form."""
+    """Show 401, 403, and 404 as a page. After a 401, the browser moves on to the login form."""
     headers = {"Refresh": "0; url=/login"} if error.status_code == 401 else None
     return templates.TemplateResponse(
         request,

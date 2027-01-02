@@ -1,7 +1,7 @@
 # UI tests (Lab 12)
 
-Three user stories, tested in Chromium and Firefox against the container that the pipeline
-publishes. This plan was written before the tests.
+Four user stories, tested in Chromium and Firefox against the container that the pipeline
+publishes. The plan of the first three was written before the tests.
 
 ## Plan
 
@@ -34,7 +34,13 @@ A new doctor who works every day and a new patient are prepared over HTTP.
 | The server fails while booking | The same; the test answers 503 in its place | The filled fields | After going back, nothing has to be typed again, and one appointment is booked |
 | The server is slow and the user clicks twice | The same; the test holds the first answer | The status message | The page confirms the appointment, because it was booked |
 
-The plan changed once. The third scenario was going to cut the connection, but the browsers
+### US-13 Change or cancel an appointment
+
+| Scenario | Before it starts | Main locators | It passes when |
+| :--- | :--- | :--- | :--- |
+| Move an appointment to another day, then cancel it | Receptionist; an appointment, prepared over HTTP | Links "Change the appointment of …" and "Cancel the appointment of …"; buttons "Save changes" and "Cancel appointment" | The calendar shows the new time and the same reason; after cancelling, the status `Cancelled` and no links |
+
+The plan changed once. The third scenario of US-05 was going to cut the connection, but the browsers
 disagree about what comes next: Chromium replaces the form with its own error page, and
 Firefox stays on the form. A 503 answer looks the same in both.
 
@@ -88,7 +94,7 @@ The image job runs them after starting the container and before publishing the i
 failure stops the publication:
 
 1. **Smoke tests,** 3 in each browser. If the main paths are broken, the job ends here.
-2. **The other 10,** in each browser.
+2. **The other 11,** in each browser.
 
 They run on GitHub's computers, not on the [self-hosted runner](self-hosted-runner.md), which
 only deploys. The artifact `e2e-reports` holds `ui-smoke.html`, `ui.html`, and a screenshot

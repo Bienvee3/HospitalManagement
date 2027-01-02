@@ -40,7 +40,7 @@ The system implements functional capabilities organized across six core domain g
 - **FR-08 (Appointment Scheduling):** The system shall allow receptionists and administrators to schedule appointments by linking an active patient, an available doctor, date, time slot, and reason for consultation. An appointment lasts one slot of 30 minutes, starts on the hour or half hour within the doctor's working hours, and can be booked up to one year ahead.
 - **FR-09 (Conflict Prevention / No Double-Booking):** The system shall enforce a strict validation rule preventing double-booking; no doctor may have more than one appointment scheduled at the same date and time slot. A cancelled appointment frees its slot.
 - **FR-10 (Appointment Status Lifecycle):** The system shall manage appointment states across three defined values: `Scheduled`, `Completed`, and `Cancelled`.
-- **FR-11 (Appointment Modification & Cancellation):** The system shall allow receptionists, administrators, and the assigned doctor to cancel or reschedule appointments to an alternative available slot.
+- **FR-11 (Appointment Modification & Cancellation):** The system shall allow receptionists, administrators, and the assigned doctor to cancel or reschedule appointments to an alternative available slot. Only a scheduled appointment that has not started can be changed, and a cancellation is final.
 
 #### Group 4: Medical Records
 
@@ -600,7 +600,7 @@ cp .env.example .env     # then set POSTGRES_PASSWORD and SEED_PASSWORD
 docker compose up -d --build --wait
 ```
 
-Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `administrator` with the password in `SEED_PASSWORD`. Compose creates the tables and these demonstration accounts before the application starts. An administrator can register doctors with their specialisation and weekly hours; receptionists and administrators can register patients.
+Open <http://localhost:8000> and log in as `receptionist`, `doctor`, or `administrator` with the password in `SEED_PASSWORD`. Compose creates the tables and these demonstration accounts before the application starts. An administrator can register doctors with their specialisation and weekly hours; receptionists and administrators can register patients, and book, change, or cancel appointments.
 
 The API documentation is at <http://localhost:8000/docs> and the health check at <http://localhost:8000/health>. Build commands, image stages, and measurements are in [Building the container image](./docs/docker-build.md).
 
@@ -777,6 +777,6 @@ The cost is accepted: no requirement asks for Safari, and Playwright's Firefox i
 
 ### 16.5 In the pipeline
 
-The 13 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports, and [UI tests](./docs/ui-tests.md#in-the-pipeline) shows one of them.
+The 14 tests run in Chromium and Firefox on every pull request and every merge, before the image is published, so a failure stops the publication. An example is the [run that built the image of version 0.6.0](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921); its artifact `e2e-reports` holds the HTML reports, and [UI tests](./docs/ui-tests.md#in-the-pipeline) shows one of them.
 
 ![Successful run of the pipeline: lint and unit tests, integration tests, image and end-to-end tests, and deployment to the test environment, with three report artifacts](./docs/images/successful-run.jpg)

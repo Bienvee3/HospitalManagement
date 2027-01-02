@@ -47,7 +47,9 @@ the [pipeline](../.github/workflows/ci.yml) does. Docker Desktop needs nothing.
 | `process_*` | – | Memory, processor, and start time |
 
 The figures about the hospital come from the same counter. A refused double booking is a
-`POST /appointments` with status 409, and a failed login is a `POST /login` with 401.
+`POST /appointments` with status 409; a clash while changing an appointment is counted under
+its own route, where 409 can also mean that the page was out of date. A failed
+login is a `POST /login` with 401.
 
 Decisions in [`app/metrics.py`](../app/metrics.py):
 
