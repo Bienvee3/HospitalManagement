@@ -51,6 +51,7 @@ jobs:
     concurrency: # one at a time, so two releases never compete for `latest`
       group: release
     permissions:
+      actions: read # downloads the reports of the CI run
       contents: write # creates the GitHub Release
       packages: write # adds names to the image
     env:
@@ -62,6 +63,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Collect the reports of the run that tested this commit
+        shell: bash
+        run: |
+          run=$(.github/scripts/reports.sh)
+          echo "TESTED_IN=$run" | tee -a "$GITHUB_ENV"
       - name: Promote the tested image without rebuilding it
         shell: bash
         run: |
@@ -78,14 +84,15 @@ jobs:
       - name: Create the GitHub Release with generated notes
         shell: bash
         run: |
-          options=(--verify-tag --generate-notes --notes "Image: \`$(head -1 names.txt)\`")
+          notes="Image: \`$(head -1 names.txt)\`"$'\n\n'"Tested in $TESTED_IN. The reports are attached."
+          options=(--verify-tag --generate-notes --notes "$notes")
           if [ "$CHANNEL" = rc ]; then
             options+=(--prerelease)
           else
             options+=("--latest=$LATEST")
           fi
           if [ -n "$PREVIOUS" ]; then options+=(--notes-start-tag "$PREVIOUS"); fi
-          gh release create "$GITHUB_REF_NAME" "${options[@]}"
+          gh release create "$GITHUB_REF_NAME" "reports-$VERSION.zip" "${options[@]}"
 
   # `production` accepts only v* tags and waits here until the owner approves.
   deploy:

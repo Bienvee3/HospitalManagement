@@ -6,7 +6,8 @@
 | :--- | :--- | :--- |
 | Container image | `ghcr.io/bienvee3/hospitalmanagement` | It is what gets deployed. GHCR is required by the project, sits next to the code, and accepts the short-lived workflow token, so no password is stored |
 | Release notes and source | [GitHub Releases](https://github.com/Bienvee3/HospitalManagement/releases) | Generated from the merged pull requests; they include the image digest |
-| Test, coverage, and scan reports, container logs | Artifacts of each workflow run | Evidence of one run. They expire, so they are not releases |
+| Test, coverage, and scan reports, container logs | `reports-<version>.zip` in each release after `0.6.0` | Evidence that this version was tested. It stays with the version |
+| The same reports of every other run, deployment logs | Artifacts of each workflow run | Evidence of one run. They expire after 90 days |
 
 The project publishes no Python package: nobody installs the application as a library.
 
@@ -22,8 +23,9 @@ git push origin v0.3.0      # then approve its deployment in GitHub Actions
 ```
 
 [`release.yml`](../.github/workflows/release.yml) checks the tag, finds the image that CI
-tested for that commit, adds the new names to it, creates the GitHub Release, and
-[deploys it](pipeline.md). It contains no `docker build`: a second build would be a
+tested for that commit, adds the new names to it, creates the GitHub Release with the
+reports of that CI run, and [deploys it](pipeline.md). If the reports have expired,
+release a newer commit. It contains no `docker build`: a second build would be a
 different image that no test has seen. The rules for tags are in
 [Versioning](versioning.md).
 

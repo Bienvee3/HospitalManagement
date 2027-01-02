@@ -35,15 +35,40 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Deploy, test, and go back if it fails
-        run: deploy/deploy.sh "$ENVIRONMENT" "$VERSION"
+        shell: bash
+        run: |
+          mkdir -p reports
+          deploy/deploy.sh "$ENVIRONMENT" "$VERSION" 2>&1 | tee reports/deployment.txt
       - name: Show what is running
         shell: bash
         run: |
           {
-            echo "### $VERSION in $ENVIRONMENT"
-            echo '```'
             docker ps --filter "name=hospital-$ENVIRONMENT" --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
             curl -sS "http://127.0.0.1:$APP_PORT/health"
             echo
+          } | tee reports/running.txt
+          {
+            echo "### $VERSION in $ENVIRONMENT"
             echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+            cat reports/running.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      # GitHub hides the secrets in its own log, but not in a file that is uploaded.
+      - name: Hide the passwords in the saved log
+        id: hide
+        if: always()
+        shell: bash
+        run: |
+          [ -f reports/deployment.txt ] || exit 0
+          log=$(< reports/deployment.txt)
+          for secret in "$POSTGRES_PASSWORD" "$SEED_PASSWORD"; do
+            if [ -n "$secret" ]; then log=${log//"$secret"/***}; fi
+          done
+          echo "$log" > reports/deployment.txt
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.hide.outcome == 'success'
+        with:
+          name: deployment-log
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 90

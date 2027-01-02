@@ -94,6 +94,12 @@ They run on GitHub's computers, not on the [self-hosted runner](self-hosted-runn
 only deploys. The artifact `e2e-reports` holds `ui-smoke.html`, `ui.html`, and a screenshot
 and a trace of every failure. To replay a trace: `playwright show-trace trace.zip`.
 
+![Report of the 10 remaining tests in Chromium and Firefox: 20 passed, 0 failed](images/browser-report.jpg)
+
+This `ui.html` comes from the
+[run](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921) that built the
+image of version 0.6.0.
+
 There are no automatic retries. A test that passes on the second attempt hides a problem.
 
 ## The bug they found

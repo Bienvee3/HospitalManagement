@@ -41,7 +41,7 @@ jobs:
           name: unit-reports
           path: reports/
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 90
 
   integration:
     name: Integration tests
@@ -75,7 +75,7 @@ jobs:
           name: integration-reports
           path: reports/
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 90
 
   image:
     name: Image and end-to-end tests
@@ -154,7 +154,7 @@ jobs:
           name: e2e-reports
           path: reports/
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 90
       - name: Publish the image that passed the tests
         id: publish
         if: github.event_name == 'push'

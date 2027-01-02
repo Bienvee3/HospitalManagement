@@ -82,11 +82,16 @@ A push to `main` then deploys the published image to `test`. The complete chain 
   does not run against a container that is still starting.
 - **`if: always()`** uploads test reports, the coverage report, and container logs
   as artifacts, also after a failure. A failed UI test adds a screenshot and a
-  Playwright trace.
+  Playwright trace. They last 90 days; a [release](publishing.md#what-is-published) keeps its own.
 - **Least privilege:** the workflow token can only read the repository, except in
   the third job, which may also write packages.
 - **Required checks:** branch protection on `main` demands these three jobs,
   including from administrators.
+
+![Successful run: the three jobs, the deployment to test, and the three report artifacts](images/successful-run.jpg)
+
+This is the [run](https://github.com/Bienvee3/HospitalManagement/actions/runs/53165739921) that
+tested and published the image of version 0.6.0.
 
 These jobs run on GitHub's computers. Only deployments use the
 [self-hosted runner](self-hosted-runner.md).
